@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扣稅三寶快速計算機</title>
+  <style>
+    :root {
+      --bg: #FCF9EC;
+      --card: #FFFFFF;
+      --ink: #1F2937;
+      --muted: #6B7280;
+      --line: #E5DEC9;
+      --forest: #1F4E46;
+      --gold: #C9A24B;
+      --soft: #F5F0DC;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 20px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 6px 20px rgba(31, 78, 70, 0.06);
+    }
+    .top {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 21px; color: var(--forest); }
+    .sub { font-size: 13px; color: var(--muted); margin: 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--forest);
+      margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #FFFDF7;
+      color: var(--ink);
+    }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .result-box {
+      background: var(--soft);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 16px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 14px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .result-row:last-child { border-bottom: none; }
+    .highlight {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--forest);
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--forest); color: #fff; }
+    .btn-secondary { background: #EDE6D1; color: var(--forest); }
+    .back-link {
+      display: inline-block;
+      margin-top: 18px;
+      color: var(--forest);
+      font-size: 13px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <h1>香港扣稅三寶快速計算機</h1>
+        <p class="sub">即時估算自願醫保 (VHIS)、合資格延期年金 (QDAP) 及 TVC 節省之薪俸稅</p>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="income">個人年薪（HK$）</label>
+          <input type="number" id="income" value="480000" min="0" step="1000" oninput="calc()">
+        </div>
+        <div class="field">
+          <label for="marital">基本免稅額</label>
+          <select id="marital" onchange="calc()">
+            <option value="132000">單身 / 分開評稅（$132,000）</option>
+            <option value="264000">已婚合併評稅（$264,000）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="children">子女數目（每名 $130,000）</label>
+          <input type="number" id="children" value="0" min="0" max="10" oninput="calc()">
+        </div>
+        <div class="field">
+          <label for="newborn">當中初生子女數目（額外 $130,000）</label>
+          <input type="number" id="newborn" value="0" min="0" max="10" oninput="calc()">
+        </div>
+        <div class="field">
+          <label for="mpf">強積金強制供款（HK$）</label>
+          <input type="number" id="mpf" value="18000" min="0" max="18000" oninput="calc()">
+          <div class="hint">法定上限：$18,000</div>
+        </div>
+        <div class="field">
+          <label for="otherDeduct">其他扣除／免稅額（HK$）</label>
+          <input type="number" id="otherDeduct" value="0" min="0" step="1000" oninput="calc()">
+          <div class="hint">如租金、居所貸款利息、供養父母等</div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line);">
+        <div class="field">
+          <label for="vhis">自願醫保 VHIS 保費（HK$）</label>
+          <input type="number" id="vhis" value="8000" min="0" max="50000" step="500" oninput="calc()">
+          <div class="hint">每名受保人法定上限：$8,000</div>
+        </div>
+        <div class="field">
+          <label for="qdap">QDAP + TVC 總供款（HK$）</label>
+          <input type="number" id="qdap" value="60000" min="0" max="120000" step="1000" oninput="calc()">
+          <div class="hint">個人合共法定扣稅上限：$60,000</div>
+        </div>
+      </div>
+
+      <div class="result-box">
+        <div class="result-row">
+          <span>未使用扣稅三寶應繳稅款</span>
+          <span id="outBefore">$0</span>
+        </div>
+        <div class="result-row">
+          <span>使用扣稅三寶後應繳稅款</span>
+          <span id="outAfter">$0</span>
+        </div>
+        <div class="result-row">
+          <span>預計可節省總稅款</span>
+          <span class="highlight" id="outSaved">$0</span>
+        </div>
+        <div class="result-row">
+          <span>有效節稅比率（節稅 ÷ 投入）</span>
+          <span id="outRate">0%</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="copySummary()">複製 WhatsApp 摘要</button>
+        <button class="btn btn-secondary" onclick="resetForm()">重設數值</button>
+      </div>
+
+      <p class="note">
+        註：此計算機採用香港現行累進稅率（首 $50,000 為 2%、次 $50,000 為 6%、次 $50,000 為 10%、次 $50,000 為 14%、餘額 17%）及標準稅率 15%（較低者）作參考估算，實際評稅結果以香港稅務局為準。
+      </p>
+
+      <a class="back-link" href="index.html">← 返回團隊工具百寶箱</a>
+    </div>
+  </div>
+
+  <script>
+    function calcTax(netIncome, basicAllowance, extraAllowance) {
+      const stdTax = Math.max(0, netIncome) * 0.15;
+      const chargeable = Math.max(0, netIncome - basicAllowance - extraAllowance);
+      let progTax = 0;
+      const brackets = [
+        [50000, 0.02],
+        [50000, 0.06],
+        [50000, 0.10],
+        [50000, 0.14],
+        [Infinity, 0.17]
+      ];
+      let remain = chargeable;
+      for (const [limit, rate] of brackets) {
+        if (remain <= 0) break;
+        const part = Math.min(remain, limit);
+        progTax += part * rate;
+        remain -= part;
+      }
+      return Math.round(Math.min(stdTax, progTax));
+    }
+
+    function fmt(n) {
+      return '$' + Math.round(n).toLocaleString('en-US');
+    }
+
+    function calc() {
+      const income = Number(document.getElementById('income').value) || 0;
+      const basic = Number(document.getElementById('marital').value) || 132000;
+      const children = Number(document.getElementById('children').value) || 0;
+      const newborn = Number(document.getElementById('newborn').value) || 0;
+      const mpf = Math.min(18000, Number(document.getElementById('mpf').value) || 0);
+      const other = Number(document.getElementById('otherDeduct').value) || 0;
+      const vhis = Math.min(8000, Number(document.getElementById('vhis').value) || 0);
+      const qdap = Math.min(60000, Number(document.getElementById('qdap').value) || 0);
+
+      const childAllow = (children + newborn) * 130000;
+      const beforeNet = Math.max(0, income - mpf - other);
+      const afterNet = Math.max(0, beforeNet - vhis - qdap);
+
+      const taxBefore = calcTax(beforeNet, basic, childAllow);
+      const taxAfter = calcTax(afterNet, basic, childAllow);
+      const saved = Math.max(0, taxBefore - taxAfter);
+      const spent = vhis + qdap;
+      const rate = spent > 0 ? ((saved / spent) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('outBefore').textContent = fmt(taxBefore);
+      document.getElementById('outAfter').textContent = fmt(taxAfter);
+      document.getElementById('outSaved').textContent = fmt(saved);
+      document.getElementById('outRate').textContent = rate + '%';
+    }
+
+    function copySummary() {
+      const saved = document.getElementById('outSaved').textContent;
+      const before = document.getElementById('outBefore').textContent;
+      const after = document.getElementById('outAfter').textContent;
+      const text = `【扣稅三寶快速試算】\n・未扣稅前應繳稅款：${before}\n・扣稅後應繳稅款：${after}\n・預計可節省稅款：${saved}\n\n歡迎隨時聯絡我度身訂造最合適的扣稅方案！`;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('已複製 WhatsApp 摘要！');
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('income').value = 480000;
+      document.getElementById('marital').value = 132000;
+      document.getElementById('children').value = 0;
+      document.getElementById('newborn').value = 0;
+      document.getElementById('mpf').value = 18000;
+      document.getElementById('otherDeduct').value = 0;
+      document.getElementById('vhis').value = 8000;
+      document.getElementById('qdap').value = 60000;
+      calc();
+    }
+
+    calc();
+  </script>
+</body>
+</html>
