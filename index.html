@@ -132,18 +132,39 @@
               <label for="advEmail" class="block text-xs font-medium text-slateMuted mb-1.5">電郵</label>
               <input id="advEmail" type="email" placeholder="例如：name@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-borderWarm text-sm text-ink focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition" />
             </div>
+            <div class="sm:col-span-2">
+              <label for="advLicense" class="block text-xs font-medium text-slateMuted mb-1.5">牌照 / 備註</label>
+              <input id="advLicense" type="text" placeholder="例如：MPF / 保監局牌照號碼或團隊備註" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-borderWarm text-sm text-ink focus:outline-none focus:ring-2 focus:ring-forest/20 focus:border-forest transition" />
+            </div>
+          </div>
+
+          <!-- 即時個人代名片預覽 -->
+          <div class="rounded-2xl bg-cream border border-borderWarm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-goldSoft text-forest text-[10px] font-semibold">即時名片預覽</span>
+                <span id="liveCardStorageMode" class="text-[11px] text-slateMuted">本地儲存</span>
+              </div>
+              <p id="liveCardName" class="text-sm font-bold text-ink truncate pt-1">未設定姓名</p>
+              <p id="liveCardTitle" class="text-xs text-slateMuted truncate">理財顧問</p>
+              <p id="liveCardLicense" class="text-[11px] text-forest/80 truncate hidden"></p>
+            </div>
+            <div class="text-left sm:text-right text-xs shrink-0 space-y-0.5">
+              <p id="liveCardPhone" class="font-medium text-forest">電話：--</p>
+              <p id="liveCardEmail" class="text-slateMuted truncate max-w-[220px]">電郵：--</p>
+            </div>
           </div>
 
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            <p class="text-xs text-slateMuted flex items-center gap-1.5">
+            <p id="profileStorageStatus" class="text-xs text-slateMuted flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-gold shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
               資料僅儲存在你的瀏覽器內，方便下次直接套用。
             </p>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="copyContactBtn" class="px-3 py-2 rounded-xl border border-borderWarm bg-white text-xs font-medium text-ink hover:bg-cream transition-colors">一鍵複製聯絡資料</button>
+              <button type="button" id="copyContactBtn" class="px-3 py-2 rounded-xl border border-borderWarm bg-white text-xs font-medium text-ink hover:bg-cream transition-colors">複製名片</button>
               <a id="testWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl border border-forest/30 bg-forest/5 text-xs font-medium text-forest hover:bg-forest/10 transition-colors">WhatsApp 測試</a>
-              <button type="button" id="clearProfileBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-slateMuted hover:bg-borderWarm/50 transition-colors">清除</button>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest hover:bg-forestLight text-white text-xs font-semibold shadow-sm transition-colors">儲存我的設定</button>
+              <button type="button" id="clearProfileBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-slateMuted hover:bg-borderWarm/50 transition-colors">重設</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest hover:bg-forestLight text-white text-xs font-semibold shadow-sm transition-colors">儲存名片</button>
             </div>
           </div>
         </form>
@@ -233,6 +254,7 @@
             <div class="text-right shrink-0">
               <p id="previewFooterPhone" class="font-medium text-forest">電話：--</p>
               <p id="previewFooterEmail" class="text-slateMuted truncate max-w-[140px]">電郵：--</p>
+              <p id="previewFooterLicense" class="text-[10px] text-forest/80 truncate max-w-[160px] hidden"></p>
             </div>
           </div>
         </div>
@@ -374,6 +396,8 @@
     ];
 
     const STORAGE_KEY = 'sunlife_team_advisor_profile';
+    let memoryProfileFallback = null;
+    let storageAvailable = true;
     let currentCategory = '全部';
     let activeModalTool = null;
 
@@ -391,9 +415,17 @@
     const advTitle = document.getElementById('advTitle');
     const advPhone = document.getElementById('advPhone');
     const advEmail = document.getElementById('advEmail');
+    const advLicense = document.getElementById('advLicense');
     const clearProfileBtn = document.getElementById('clearProfileBtn');
     const copyContactBtn = document.getElementById('copyContactBtn');
     const testWhatsappLink = document.getElementById('testWhatsappLink');
+    const profileStorageStatus = document.getElementById('profileStorageStatus');
+    const liveCardStorageMode = document.getElementById('liveCardStorageMode');
+    const liveCardName = document.getElementById('liveCardName');
+    const liveCardTitle = document.getElementById('liveCardTitle');
+    const liveCardLicense = document.getElementById('liveCardLicense');
+    const liveCardPhone = document.getElementById('liveCardPhone');
+    const liveCardEmail = document.getElementById('liveCardEmail');
 
     // Modal elements
     const previewModal = document.getElementById('previewModal');
@@ -409,60 +441,123 @@
     const previewFooterTitle = document.getElementById('previewFooterTitle');
     const previewFooterPhone = document.getElementById('previewFooterPhone');
     const previewFooterEmail = document.getElementById('previewFooterEmail');
-
-    // Suggest Modal
-    const suggestToolBtn = document.getElementById('suggestToolBtn');
-    const suggestModal = document.getElementById('suggestModal');
-    const closeSuggestBtn = document.getElementById('closeSuggestBtn');
-    const submitSuggestBtn = document.getElementById('submitSuggestBtn');
-    const suggestText = document.getElementById('suggestText');
-
-    // Toast
-    let toastTimer;
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      const toastMsg = document.getElementById('toastMsg');
-      toastMsg.textContent = message;
-      toast.classList.remove('opacity-0', 'translate-y-2');
-      toast.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', 'translate-y-2');
-      }, 2200);
-    }
-
-    // Clipboard copy using execCommand for iframe compatibility
-    function copyText(text, successMsg = '已複製連結') {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
+    const previewFooterLicense = document.getElementById('previewFooterLicense');
+    // Safe localStorage wrapper with in-memory fallback
+    function readStorageProfile() {
       try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (err) {
-        showToast('複製失敗，請手動複製');
-      }
-      document.body.removeChild(textarea);
-    }
-
-    // Load / Save Advisor Profile
-    function getProfile() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        storageAvailable = true;
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        memoryProfileFallback = parsed;
+        return parsed;
       } catch {
-        return null;
+        storageAvailable = false;
+        return memoryProfileFallback;
       }
+    }
+
+    function writeStorageProfile(profile) {
+      memoryProfileFallback = { ...profile };
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+        storageAvailable = true;
+        return true;
+      } catch {
+        storageAvailable = false;
+        return false;
+      }
+    }
+
+    function removeStorageProfile() {
+      memoryProfileFallback = null;
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+        storageAvailable = true;
+      } catch {
+        storageAvailable = false;
+      }
+    }
+
+    function normalizeProfile(raw) {
+      return {
+        name: (raw && raw.name ? String(raw.name) : '').trim(),
+        title: (raw && raw.title ? String(raw.title) : '').trim() || '理財顧問',
+        phone: (raw && raw.phone ? String(raw.phone) : '').trim(),
+        email: (raw && raw.email ? String(raw.email) : '').trim(),
+        license: (raw && raw.license ? String(raw.license) : '').trim(),
+      };
+    }
+
+    function getProfile() {
+      const stored = readStorageProfile();
+      return stored ? normalizeProfile(stored) : null;
+    }
+
+    function getDraftProfile() {
+      return normalizeProfile({
+        name: advName.value,
+        title: advTitle.value,
+        phone: advPhone.value,
+        email: advEmail.value,
+        license: advLicense.value,
+      });
+    }
+
+    function normalizeHkWhatsappNumber(phoneStr) {
+      const digits = String(phoneStr || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 8) return `852${digits}`;
+      return digits;
+    }
+
+    function buildToolUrl(baseUrl, profile) {
+      if (!profile || !profile.name) return baseUrl;
+      const sep = baseUrl.includes('?') ? '&' : '?';
+      return `${baseUrl}${sep}advisor=${encodeURIComponent(profile.name)}`;
+    }
+
+    function toggleProfile(forceOpen) {
+      const isHidden = profilePanel.classList.contains('hidden');
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
+      profilePanel.classList.toggle('hidden', !shouldOpen);
+      profileChevron.classList.toggle('rotate-180', shouldOpen);
+    }
+
+    function populateForm() {
+      const profile = getProfile();
+      advName.value = profile ? profile.name : '';
+      advTitle.value = profile ? profile.title : '理財顧問';
+      advPhone.value = profile ? profile.phone : '';
+      advEmail.value = profile ? profile.email : '';
+      advLicense.value = profile ? profile.license : '';
+      updateHeaderBadge();
+      renderLiveCardPreview();
+    }
+
+    function renderLiveCardPreview() {
+      const draft = getDraftProfile();
+      liveCardName.textContent = draft.name || '未設定姓名';
+      liveCardTitle.textContent = draft.title || '理財顧問';
+      liveCardPhone.textContent = draft.phone ? `電話：${draft.phone}` : '電話：--';
+      liveCardEmail.textContent = draft.email ? `電郵：${draft.email}` : '電郵：--';
+      if (draft.license) {
+        liveCardLicense.textContent = `牌照 / 備註：${draft.license}`;
+        liveCardLicense.classList.remove('hidden');
+      } else {
+        liveCardLicense.textContent = '';
+        liveCardLicense.classList.add('hidden');
+      }
+      liveCardStorageMode.textContent = storageAvailable ? '瀏覽器已同步' : '暫存模式（無痕/受限）';
+      profileStorageStatus.textContent = storageAvailable
+        ? '資料已同步至瀏覽器，重新開啟或切換分頁皆可保留。'
+        : '目前處於無痕或受限環境，已改用工作階段暫存，仍可正常複製與分享。';
     }
 
     function updateHeaderBadge() {
       const profile = getProfile();
-      if (profile && profile.name.trim()) {
-        headerAdvisorText.textContent = `顧問模式：${profile.name.trim()}`;
+      if (profile && profile.name) {
+        headerAdvisorText.textContent = `顧問模式：${profile.name}`;
         statusDot.classList.remove('bg-gold');
         statusDot.classList.add('bg-forest');
       } else {
@@ -470,21 +565,23 @@
         statusDot.classList.remove('bg-forest');
         statusDot.classList.add('bg-gold');
       }
-      updateWhatsappTestLink(profile);
+      updateWhatsappTestLink(profile || getDraftProfile());
     }
 
     function updateWhatsappTestLink(profile) {
-      const phone = (profile && profile.phone ? profile.phone : '').replace(/\D/g, '');
+      const waDigits = normalizeHkWhatsappNumber(profile && profile.phone ? profile.phone : '');
       const name = profile && profile.name ? profile.name : '理財顧問';
-      const title = profile && profile.title ? profile.title : '永明金融理財顧問';
+      const title = profile && profile.title ? profile.title : '理財顧問';
       const msg = encodeURIComponent(`你好！我係${name}（${title}），呢條係我的理財工具聯絡測試訊息。`);
-      if (phone) {
-        const hkPhone = phone.length === 8 ? `852${phone}` : phone;
-        testWhatsappLink.href = `https://wa.me/${hkPhone}?text=${msg}`;
-      } else {
-        testWhatsappLink.href = `https://wa.me/?text=${msg}`;
-      }
+      testWhatsappLink.href = waDigits ? `https://wa.me/${waDigits}?text=${msg}` : `https://wa.me/?text=${msg}`;
     }
+
+    [advName, advTitle, advPhone, advEmail, advLicense].forEach((input) => {
+      input.addEventListener('input', () => {
+        renderLiveCardPreview();
+        updateWhatsappTestLink(getDraftProfile());
+      });
+    });
 
     toggleProfileBtn.addEventListener('click', () => toggleProfile());
     headerProfileBadge.addEventListener('click', () => {
@@ -494,31 +591,36 @@
 
     advisorForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const profile = {
-        name: advName.value.trim(),
-        title: advTitle.value.trim() || '永明金融理財顧問',
-        phone: advPhone.value.trim(),
-        email: advEmail.value.trim(),
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+      const profile = getDraftProfile();
+      const persisted = writeStorageProfile(profile);
       updateHeaderBadge();
-      showToast('已儲存你的名片設定');
-      toggleProfile(false);
+      renderLiveCardPreview();
+      renderTools();
+      showToast(persisted ? '已儲存個人代名片' : '已暫存名片（瀏覽器限制寫入）');
     });
 
     clearProfileBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      populateForm();
-      showToast('已清除顧問設定');
+      removeStorageProfile();
+      advName.value = '';
+      advTitle.value = '理財顧問';
+      advPhone.value = '';
+      advEmail.value = '';
+      advLicense.value = '';
+      updateHeaderBadge();
+      renderLiveCardPreview();
+      renderTools();
+      showToast('已重設個人代名片');
     });
 
     copyContactBtn.addEventListener('click', () => {
-      const name = advName.value.trim() || '未設定姓名';
-      const title = advTitle.value.trim() || '永明金融理財顧問';
-      const phone = advPhone.value.trim() || '--';
-      const email = advEmail.value.trim() || '--';
-      const text = `${name}｜${title}\n電話 / WhatsApp：${phone}\n電郵：${email}`;
-      copyText(text, '已複製顧問聯絡資料');
+      const card = getDraftProfile();
+      const lines = [
+        `${card.name || '未設定姓名'}｜${card.title}`,
+        card.license ? `牌照 / 備註：${card.license}` : '',
+        `電話 / WhatsApp：${card.phone || '--'}`,
+        `電郵：${card.email || '--'}`,
+      ].filter(Boolean);
+      copyText(lines.join('\n'), '已複製個人代名片');
     });
 
     // Render Tool Cards
@@ -526,10 +628,12 @@
       const filtered = currentCategory === '全部'
         ? TOOLS
         : TOOLS.filter(t => t.category === currentCategory);
+      const profile = getProfile();
 
       toolGrid.innerHTML = filtered.map(tool => {
+        const syncedUrl = buildToolUrl(tool.url, profile);
         const primaryActionHtml = tool.directLink
-          ? `<a href="${tool.url}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 px-4 rounded-xl bg-forest hover:bg-forestLight text-white text-xs font-semibold transition-colors shadow-sm text-center inline-flex items-center justify-center gap-1.5">
+          ? `<a href="${syncedUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 px-4 rounded-xl bg-forest hover:bg-forestLight text-white text-xs font-semibold transition-colors shadow-sm text-center inline-flex items-center justify-center gap-1.5">
               開啟工具
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             </a>`
@@ -595,8 +699,7 @@
       const tool = TOOLS.find(t => t.id === toolId);
       if (!tool) return;
       const profile = getProfile();
-      const suffix = profile && profile.name ? `?adv=${encodeURIComponent(profile.name)}` : '';
-      copyText(`${tool.url}${suffix}`, `已複製「${tool.title}」連結`);
+      copyText(buildToolUrl(tool.url, profile), `已複製「${tool.title}」連結`);
     };
 
     window.openPreview = function(toolId) {
@@ -612,12 +715,19 @@
       modalAdvisorBanner.textContent = `工具外觀預覽模式 — 已套用顧問名片：${displayName}`;
       modalHighlights.innerHTML = tool.highlights.map(item => `<li>${item}</li>`).join('');
       modalStatusBadge.textContent = tool.status;
-      modalLaunchBtn.href = tool.url;
+      modalLaunchBtn.href = buildToolUrl(tool.url, profile);
 
       previewFooterName.textContent = (profile && profile.name) ? profile.name : '未設定姓名（請於上方設定）';
-      previewFooterTitle.textContent = (profile && profile.title) ? profile.title : '永明金融理財顧問';
+      previewFooterTitle.textContent = (profile && profile.title) ? profile.title : '理財顧問';
       previewFooterPhone.textContent = (profile && profile.phone) ? `電話：${profile.phone}` : '電話：--';
       previewFooterEmail.textContent = (profile && profile.email) ? `電郵：${profile.email}` : '電郵：--';
+      if (profile && profile.license) {
+        previewFooterLicense.textContent = `牌照 / 備註：${profile.license}`;
+        previewFooterLicense.classList.remove('hidden');
+      } else {
+        previewFooterLicense.textContent = '';
+        previewFooterLicense.classList.add('hidden');
+      }
 
       previewModal.classList.remove('hidden');
       previewModal.classList.add('flex');
@@ -636,8 +746,9 @@
       if (activeModalTool) window.copyToolLink(activeModalTool.id);
     });
     modalLaunchBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (activeModalTool) {
+      if (!activeModalTool) return;
+      if (!activeModalTool.directLink) {
+        e.preventDefault();
         showToast(`預留連結：${activeModalTool.url}`);
       }
     });
