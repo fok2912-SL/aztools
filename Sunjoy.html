@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《萬年青星河計劃》數據圖生成器（同事共用版・精簡匯出）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4efe4;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(13, 59, 76, 0.16);
+    }
+    input[type="number"], input[type="text"], input[type="email"], input[type="tel"], select, textarea {
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, input[type="email"]:focus, input[type="tel"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #0d3b4c;
+      box-shadow: 0 0 0 3px rgba(13, 59, 76, 0.16);
+    }
+  </style>
+</head>
+<body class="text-[#2a2e33] min-h-screen py-6 px-4">
+  <div class="max-w-7xl mx-auto">
+    <!-- 頂部標題與清除按鈕 -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-[#0d3b4c]">《萬年青星河計劃》數據圖生成器</h1>
+        <p class="text-sm text-[#4a5559] mt-1">Sun 世代配色版（同事共用・自訂姓名/電話/電郵・雙模式・USD 換算・WhatsApp CTA・JPG/PNG）</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="resetBtn" type="button" class="px-4 py-2 rounded-lg bg-white border border-[#d6c298] text-[#4a5559] text-sm font-medium hover:bg-[#f9f3e3] cursor-pointer">
+          清除數字
+        </button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- 左側：輸入面板 -->
+      <div class="lg:col-span-4 space-y-4">
+        <!-- 0. 版面模式選擇 -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#c49a45] shadow-sm space-y-2">
+          <h2 class="text-sm font-bold text-[#0d3b4c]">版面設計模式</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#d6c298] bg-white text-xs font-bold text-[#0d3b4c] cursor-pointer has-[:checked]:bg-[#0d3b4c] has-[:checked]:text-[#f4e9be] has-[:checked]:border-[#0d3b4c]">
+              <input type="radio" name="displayMode" value="both" checked class="sr-only" />
+              提取＋不提取對比
+            </label>
+            <label class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#d6c298] bg-white text-xs font-bold text-[#0d3b4c] cursor-pointer has-[:checked]:bg-[#0d3b4c] has-[:checked]:text-[#f4e9be] has-[:checked]:border-[#0d3b4c]">
+              <input type="radio" name="displayMode" value="no_withdraw" class="sr-only" />
+              純不提取設計
+            </label>
+          </div>
+        </section>
+
+        <!-- 1. 基本資料 -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-[#0d3b4c] border-b border-[#efe5ce] pb-2">1. 基本設定與本金</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">計劃標題</label>
+              <input id="planTitle" type="text" value="《萬年青星河計劃》" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">幣種</label>
+              <select id="currency" class="w-full px-2 py-2 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white">
+                <option value="HKD" selected>HKD（原幣）</option>
+                <option value="USD">USD（原幣）</option>
+                <option value="USD_FX">USD（HKD估算）</option>
+              </select>
+            </div>
+          </div>
+          <div id="fxWrap" class="hidden grid grid-cols-2 gap-3 items-center bg-[#f4e9be]/60 border border-[#c49a45]/60 rounded-lg px-3 py-2">
+            <div>
+              <label class="block text-xs font-bold text-[#0d3b4c] mb-0.5">參考匯率 (HKD/USD)</label>
+              <input id="fxRate" type="number" value="7.80" step="0.01" min="0.01" class="w-full px-2.5 py-1.5 text-sm border border-[#c49a45] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div class="text-[11px] text-[#0d3b4c] leading-relaxed">
+              將下列 HKD 數字<br />即時除以匯率估算 USD
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">總本金</label>
+              <input id="principal" type="number" value="500000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">一筆過回贈</label>
+              <input id="rebate" type="number" value="17297" step="1" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div id="annualWithdrawWrap">
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">每年提取金額</label>
+              <input id="annualWithdraw" type="number" value="25000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div class="flex flex-col justify-end col-span-1">
+              <div class="px-3 py-2 bg-[#f4e9be] rounded-lg text-xs text-[#0d3b4c] border border-[#c49a45]">
+                淨本金：<span id="netPrincipalPreview" class="font-bold text-[#0d3b4c]">HKD $482,703</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">增長率／回本基準</label>
+              <select id="growthBase" class="w-full px-2.5 py-2 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white">
+                <option value="principal" selected>對總本金</option>
+                <option value="net">對淨本金（只需）</option>
+              </select>
+            </div>
+            <div class="flex flex-col justify-end gap-1.5 pb-0.5">
+              <label class="flex items-center gap-2 text-xs font-medium text-[#0d3b4c] cursor-pointer">
+                <input id="showGrowth" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
+                顯示增長 %
+              </label>
+              <label class="flex items-center gap-2 text-xs font-medium text-[#0d3b4c] cursor-pointer">
+                <input id="showBreakeven" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
+                標示回本年期
+              </label>
+            </div>
+          </div>
+          <div id="auditNotice" class="hidden text-xs px-3 py-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900"></div>
+        </section>
+
+        <!-- 2. 累積期手動設定 -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-[#0d3b4c] border-b border-[#efe5ce] pb-2">2. 累積期設定（手動輸入）</h2>
+          <div id="wAccRow" class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">提取區累積期文字</label>
+              <input id="w_acc_label" type="text" value="累積期 (2年)" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">提取區節點標籤</label>
+              <input id="w_acc_badge" type="text" value="第25個月" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">圓點編號（逗號分隔）</label>
+              <input id="w_acc_dots" type="text" value="1, 2" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">不提取區累積期文字</label>
+              <input id="nw_acc_label" type="text" value="累積期 (2年)" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 提取情況退保價值 -->
+        <section id="withdrawSection" class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-[#0d3b4c] border-b border-[#efe5ce] pb-2">3. 每年提取情況（預期退保價值）</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">10年後</label>
+              <input id="w_cv_10" type="number" value="444000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">15年後</label>
+              <input id="w_cv_15" type="number" value="558000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">20年後</label>
+              <input id="w_cv_20" type="number" value="735000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">25年後</label>
+              <input id="w_cv_25" type="number" value="950000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. 不提取情況 -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-[#0d3b4c] border-b border-[#efe5ce] pb-2">4. 不提取情況（預期退保價值）</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">10年後</label>
+              <input id="nw_cv_10" type="number" value="788000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">15年後</label>
+              <input id="nw_cv_15" type="number" value="1174000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">20年後</label>
+              <input id="nw_cv_20" type="number" value="1756000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#3b474b] mb-1">25年後</label>
+              <input id="nw_cv_25" type="number" value="2492000" step="1000" class="w-full px-3 py-2 text-sm border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. 客戶總結（單行印入圖表） -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#c49a45] shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between border-b border-[#efe5ce] pb-2">
+            <h2 class="text-sm font-bold text-[#0d3b4c]">5. 客戶總結（單行）</h2>
+            <label class="flex items-center gap-1.5 text-xs font-medium text-[#0d3b4c] cursor-pointer">
+              <input id="showSummary" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
+              印入圖表
+            </label>
+          </div>
+          <input id="summaryText" type="text" class="w-full px-3 py-2 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+          <div class="flex flex-wrap gap-2">
+            <button id="regenSummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#f4e9be] border border-[#c49a45] text-[#0d3b4c] text-xs font-bold hover:bg-[#ebd99a] cursor-pointer">
+              重新自動生成
+            </button>
+            <button id="copySummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-[#d6c298] text-[#0d3b4c] text-xs font-medium hover:bg-[#f9f3e3] cursor-pointer">
+              複製單行總結
+            </button>
+          </div>
+        </section>
+
+        <!-- 6. WhatsApp 一鍵文案產生器（含 CTA） -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#c49a45] shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between border-b border-[#efe5ce] pb-2">
+            <h2 class="text-sm font-bold text-[#0d3b4c]">6. WhatsApp 一鍵文案（含 CTA）</h2>
+            <select id="waAngle" class="px-2 py-1 text-xs border border-[#d6c298] rounded-lg text-[#0d3b4c] bg-white">
+              <option value="compare" selected>現金流＋滾存對比</option>
+              <option value="legacy">純滾存／傳承角度</option>
+              <option value="retirement">退休收息跟進</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">覆寫 WhatsApp 號碼（可留空）</label>
+              <input id="waPhone" type="text" placeholder="自動跟隨名片電話" class="w-full px-2.5 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">CTA 行動呼籲</label>
+              <input id="waCta" type="text" value="回覆「星河」為你度身對位退休及傳承方案" class="w-full px-2.5 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+          </div>
+          <textarea id="waCopyText" rows="6" class="w-full px-3 py-2 text-xs leading-relaxed border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="regenWaBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#f4e9be] border border-[#c49a45] text-[#0d3b4c] text-xs font-bold hover:bg-[#ebd99a] cursor-pointer">
+              重新生成文案
+            </button>
+            <button id="copyWaBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#0d3b4c] text-[#f4e9be] text-xs font-bold hover:bg-[#144f66] cursor-pointer">
+              複製 WhatsApp 文案
+            </button>
+            <a id="openWaLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-white border border-[#0d3b4c] text-[#0d3b4c] text-xs font-bold hover:bg-[#f9f3e3]">
+              開啟 WhatsApp
+            </a>
+          </div>
+        </section>
+
+        <!-- 7. 合規免責與顧問名片頁尾（同事共用） -->
+        <section class="bg-[#fcfaf5] rounded-xl p-4 border border-[#c49a45] shadow-sm space-y-3">
+          <div class="flex items-center justify-between border-b border-[#efe5ce] pb-2">
+            <h2 class="text-sm font-bold text-[#0d3b4c]">7. 顧問名片頁尾與免責</h2>
+            <button id="clearCardBtn" type="button" class="text-[11px] text-[#596468] underline hover:text-[#0d3b4c] cursor-pointer">
+              清除名片紀錄
+            </button>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-medium text-[#0d3b4c] cursor-pointer">
+            <input id="showAdvisorFooter" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
+            顯示顧問名片頁尾（保留「永明金融理財顧問」）
+          </label>
+
+          <div class="bg-[#f4e9be]/50 border border-[#d6c298] rounded-lg p-3 space-y-2.5">
+            <div class="text-[11px] font-bold text-[#0d3b4c]">同事個人資料（自動儲存於此瀏覽器）</div>
+            <div>
+              <label class="block text-[11px] font-medium text-[#3b474b] mb-1">姓名</label>
+              <input id="advisorName" type="text" placeholder="例如：陳大文 / Alex Chan" class="w-full px-3 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-medium text-[#3b474b] mb-1">電話 / WhatsApp</label>
+                <input id="advisorPhone" type="tel" placeholder="例如：+852 9123 4567" class="w-full px-3 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-[#3b474b] mb-1">電郵</label>
+                <input id="advisorEmail" type="email" placeholder="name@sunlife.com.hk" class="w-full px-3 py-1.5 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-medium text-[#0d3b4c] cursor-pointer pt-1">
+            <input id="showDisclaimer" type="checkbox" checked class="accent-[#0d3b4c] w-4 h-4" />
+            顯示免責聲明底欄
+          </label>
+          <input id="disclaimerText" type="text" value="註：以上數字僅供說明參考，非保證紅利／回報按現行假設計算，實際以保單條款及計劃書為準。" class="w-full px-3 py-2 text-xs border border-[#d6c298] rounded-lg text-[#2a2e33] bg-white" />
+        </section>
+      </div>
+
+      <!-- 右側：即時預覽畫布＋精簡匯出區 -->
+      <div class="lg:col-span-8 space-y-4">
+        <div class="bg-[#fcfaf5] rounded-xl p-4 border border-[#d6c298] shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="text-sm font-bold text-[#0d3b4c]">即時預覽</span>
+              <span class="text-xs text-[#596468] ml-2">2400 × 1350 px (16:9)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="saveJpgBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-[#c49a45] text-[#0d3b4c] text-xs font-bold hover:bg-[#b38936] cursor-pointer">
+                儲存 JPG
+              </button>
+              <button id="savePngBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-[#0d3b4c] text-[#f4e9be] text-xs font-bold hover:bg-[#144f66] cursor-pointer">
+                儲存 PNG
+              </button>
+              <button id="reopenMobileSaveBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#d6c298] text-xs font-medium text-[#0d3b4c] hover:bg-[#f9f3e3] cursor-pointer">
+                長按備援
+              </button>
+            </div>
+          </div>
+          <canvas id="previewCanvas" width="1200" height="675"></canvas>
+        </div>
+
+        <div id="mobileSavePanel" class="hidden bg-[#f4e9be]/70 rounded-xl p-4 border border-[#c49a45] shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 id="mobileSaveTitle" class="text-sm font-bold text-[#0d3b4c]">手機儲存備援</h3>
+              <p class="text-xs text-[#4a5559]">若瀏覽器未自動下載，請長按下方圖片揀「儲存影像」或「加入相片」。</p>
+            </div>
+            <button id="closeMobileSaveBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-[#c49a45] text-xs font-bold text-[#0d3b4c] cursor-pointer">
+              收起
+            </button>
+          </div>
+          <img id="mobilePreviewImg" src="" alt="長按儲存圖片" class="w-full rounded-xl border border-[#c49a45] bg-white" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const SCALE = 2;
+    const W = 1200;
+    const H = 675;
+    canvas.width = W * SCALE;
+    canvas.height = H * SCALE;
+
+    const CARD_STORAGE_KEY = 'sunlife_galaxy_advisor_card_v1';
+    const COMPANY_TITLE = '永明金融理財顧問';
+
+    const NUMERIC_FIELD_IDS = [
+      'principal', 'rebate', 'annualWithdraw',
+      'w_cv_10', 'w_cv_15', 'w_cv_20', 'w_cv_25',
+      'nw_cv_10', 'nw_cv_15', 'nw_cv_20', 'nw_cv_25'
+    ];
+
+    const LAYOUT = {
+      marginX: 36,
+      titleY: 46,
+      topCard: { x: 42, y: 78, w: 372, h: 120, r: 16 },
+      badgeStartX: 466,
+      badgeRow1Y: 112,
+      badgeRow2Y: 158,
+      cols: { x: [312, 492, 672, 852], w: 160, gap: 20 },
+      both: {
+        ribbon: { x: 410, y: 204, w: 380, h: 44 },
+        pctPill: { x: 512, y: 243, w: 176, h: 25 },
+        wHeaderY: 282, wHeaderH: 30, wCardY: 318, wCardH: 132,
+        dividerY: 464,
+        nwHeaderY: 476, nwHeaderH: 29, nwCardY: 511, nwCardH: 60,
+        rightLabelX: 1026, inheritBox: { x: 1106, w: 64, h: 27, r: 8 },
+      },
+      noWithdraw: {
+        ribbon: { x: 370, y: 214, w: 460, h: 48 },
+        accPill: { x: 370, y: 272, w: 460, h: 34 },
+        cardW: 214, gap: 24, headerY: 326, headerH: 40, cardY: 376, cardH: 178,
+      },
+      summary: { x: 42, y: 586, w: 1116, h: 36, r: 10 },
+      footerY: 639,
+      disclaimerY: 658,
+    };
+
+    const TEAL_DARK = '#0d3b4c';
+    const TEAL_MID = '#144f66';
+    const CREAM_BG = '#f4e9be';
+    const GOLD_BORDER = '#c49a45';
+    const CHARCOAL = '#2a2e33';
+    const MUTED_SLATE = '#596468';
+    const CARD_WHITE = '#fcfaf5';
+
+    let summaryManuallyEdited = false;
+    let waManuallyEdited = false;
+    let activeBlobUrl = '';
+
+    function loadAdvisorCard() {
+      try {
+        const raw = localStorage.getItem(CARD_STORAGE_KEY);
+        if (!raw) return;
+        const card = JSON.parse(raw);
+        if (card.name) document.getElementById('advisorName').value = card.name;
+        if (card.phone) document.getElementById('advisorPhone').value = card.phone;
+        if (card.email) document.getElementById('advisorEmail').value = card.email;
+      } catch (_) {}
+    }
+
+    function saveAdvisorCard() {
+      try {
+        localStorage.setItem(CARD_STORAGE_KEY, JSON.stringify({
+          name: document.getElementById('advisorName').value.trim(),
+          phone: document.getElementById('advisorPhone').value.trim(),
+          email: document.getElementById('advisorEmail').value.trim(),
+        }));
+      } catch (_) {}
+    }
+
+    function buildAdvisorFooterText() {
+      const name = document.getElementById('advisorName').value.trim();
+      const phone = document.getElementById('advisorPhone').value.trim();
+      const email = document.getElementById('advisorEmail').value.trim();
+      const parts = [];
+      if (name) parts.push(name);
+      parts.push(COMPANY_TITLE);
+      if (phone) parts.push(`WhatsApp ${phone}`);
+      if (email) parts.push(email);
+      return parts.join(' · ');
+    }
+
+    function fitText(text, x, y, maxWidth, baseSize, weight = '900', align = 'center', color = CHARCOAL) {
+      let size = baseSize;
+      ctx.font = `${weight} ${size}px "Noto Sans TC", sans-serif`;
+      while (size > 10 && ctx.measureText(text).width > maxWidth) {
+        size -= 1;
+        ctx.font = `${weight} ${size}px "Noto Sans TC", sans-serif`;
+      }
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.fillText(text, x, y);
+    }
+
+    function getDisplayMode() {
+      const checked = document.querySelector('input[name="displayMode"]:checked');
+      return checked ? checked.value : 'both';
+    }
+
+    function syncFormVisibility() {
+      const isNoWithdraw = getDisplayMode() === 'no_withdraw';
+      document.getElementById('annualWithdrawWrap').classList.toggle('hidden', isNoWithdraw);
+      document.getElementById('wAccRow').classList.toggle('hidden', isNoWithdraw);
+      document.getElementById('withdrawSection').classList.toggle('hidden', isNoWithdraw);
+      document.getElementById('fxWrap').classList.toggle('hidden', document.getElementById('currency').value !== 'USD_FX');
+    }
+
+    function formatGrowth(value, base) {
+      if (!base || base <= 0) return '';
+      const ratio = value / base;
+      const pct = (ratio - 1) * 100;
+      return `${ratio.toFixed(2)}x (${pct >= 0 ? '+' : ''}${Math.round(pct)}%)`;
+    }
+
+    function getCurrencyState() {
+      const currencyMode = document.getElementById('currency').value || 'HKD';
+      const isFxUsd = currencyMode === 'USD_FX';
+      const fxRate = Math.max(0.01, Number(document.getElementById('fxRate').value) || 7.8);
+      const displayCurrency = isFxUsd ? 'USD' : currencyMode;
+      const fmt = (n) => '$' + Math.round(isFxUsd ? (Number(n) || 0) / fxRate : (Number(n) || 0)).toLocaleString('en-US');
+      return { currencyMode, isFxUsd, fxRate, displayCurrency, fmt };
+    }
+
+    function buildAutoSummary() {
+      const mode = getDisplayMode();
+      const { displayCurrency, fxRate, isFxUsd, fmt } = getCurrencyState();
+      const principal = Number(document.getElementById('principal').value) || 0;
+      const rebate = Number(document.getElementById('rebate').value) || 0;
+      const netPrincipal = Math.max(0, principal - rebate);
+      const growthBase = document.getElementById('growthBase').value === 'net' ? netPrincipal : principal;
+      const annualWithdraw = Number(document.getElementById('annualWithdraw').value) || 0;
+      const withdrawPct = principal > 0 ? ((annualWithdraw / principal) * 100) : 0;
+      const pctText = Number.isInteger(withdrawPct) ? `${withdrawPct}%` : `${withdrawPct.toFixed(1)}%`;
+
+      const years = [10, 15, 20, 25];
+      const wCv = years.map(y => Number(document.getElementById(`w_cv_${y}`).value) || 0);
+      const nwCv = years.map(y => Number(document.getElementById(`nw_cv_${y}`).value) || 0);
+      const total25 = annualWithdraw * 25 + wCv[3];
+      const nw25 = nwCv[3];
+      const fxNote = isFxUsd ? `（按參考匯率 ${fxRate.toFixed(2)} 估算）` : '';
+
+      if (mode === 'no_withdraw') {
+        const beYear = years.find((_, i) => growthBase > 0 && nwCv[i] >= growthBase);
+        const beText = beYear ? `${beYear} 年內已回本` : '長線滾存增值';
+        return `總結：以 ${displayCurrency} ${fmt(principal)} 本金計（淨 ${fmt(netPrincipal)}），不提取於 ${beText}，25 年後退保價值 ${fmt(nw25)}${fxNote}，更利傳承。`;
+      }
+
+      const beYear = years.find((_, i) => growthBase > 0 && (annualWithdraw * years[i] + wCv[i]) >= growthBase);
+      const beText = beYear ? `${beYear} 年內回本` : '兼顧現金流';
+      return `總結：${displayCurrency} ${fmt(principal)} 本金（淨 ${fmt(netPrincipal)}），年提 ${fmt(annualWithdraw)}（${pctText}）${beText}，25 年總額 ${fmt(total25)}；不提退保價值 ${fmt(nw25)}${fxNote}。`;
+    }
+
+    function buildWhatsAppCopy() {
+      const mode = getDisplayMode();
+      const angle = document.getElementById('waAngle').value;
+      const title = document.getElementById('planTitle').value || '《萬年青星河計劃》';
+      const { displayCurrency, fxRate, isFxUsd, fmt } = getCurrencyState();
+      const principal = Number(document.getElementById('principal').value) || 0;
+      const rebate = Number(document.getElementById('rebate').value) || 0;
+      const netPrincipal = Math.max(0, principal - rebate);
+      const annualWithdraw = Number(document.getElementById('annualWithdraw').value) || 0;
+      const withdrawPct = principal > 0 ? ((annualWithdraw / principal) * 100) : 0;
+      const pctText = Number.isInteger(withdrawPct) ? `${withdrawPct}%` : `${withdrawPct.toFixed(1)}%`;
+
+      const years = [10, 15, 20, 25];
+      const wCv = years.map(y => Number(document.getElementById(`w_cv_${y}`).value) || 0);
+      const nwCv = years.map(y => Number(document.getElementById(`nw_cv_${y}`).value) || 0);
+      const extracted25 = annualWithdraw * 25;
+      const total25 = extracted25 + wCv[3];
+      const nw25 = nwCv[3];
+      const cta = document.getElementById('waCta').value.trim() || '歡迎隨時查詢詳細建議書';
+      const fxLine = isFxUsd ? `\n（註：USD 按參考匯率 ${fxRate.toFixed(2)} 估算）` : '';
+
+      const sigParts = [
+        document.getElementById('advisorName').value.trim(),
+        COMPANY_TITLE,
+        document.getElementById('advisorPhone').value.trim(),
+        document.getElementById('advisorEmail').value.trim(),
+      ].filter(Boolean);
+      const sigLine = sigParts.length > 0 ? `\n— ${sigParts.join(' · ')}` : '';
+
+      let body = '';
+      if (mode === 'no_withdraw' || angle === 'legacy') {
+        body = `${title}（${displayCurrency} 純滾存參考）\n` +
+          `• 總本金 ${fmt(principal)}（回贈 ${fmt(rebate)}，淨本金 ${fmt(netPrincipal)}）\n` +
+          `• 不提取滾存：10年 ${fmt(nwCv[0])}｜20年 ${fmt(nwCv[2])}｜25年 ${fmt(nw25)}\n` +
+          `• 適合長線增值、資產配置及跨代傳承`;
+      } else if (angle === 'retirement') {
+        body = `${title}（${displayCurrency} 退休現金流參考）\n` +
+          `• 總本金 ${fmt(principal)}（淨本金 ${fmt(netPrincipal)}）\n` +
+          `• 每年提取 ${fmt(annualWithdraw)}（本金 ${pctText}），25年累計已拎 ${fmt(extracted25)}\n` +
+          `• 25年後預期總額 ${fmt(total25)}，兼顧穩定收息與本金滾存`;
+      } else {
+        body = `${title}（${displayCurrency} 雙方案對比）\n` +
+          `• 總本金 ${fmt(principal)}（回贈 ${fmt(rebate)}，淨本金 ${fmt(netPrincipal)}）\n` +
+          `• 每年提取 ${fmt(annualWithdraw)}（${pctText}）：25年已拎 ${fmt(extracted25)}、預期總額 ${fmt(total25)}\n` +
+          `• 不提取滾存：25年後預期退保價值 ${fmt(nw25)}`;
+      }
+      return `${body}${fxLine}\n\n👉 ${cta}${sigLine}\n非保證紅利／回報按現行假設計算，實際以保單條款為準。`;
+    }
+
+    function syncWhatsAppLink() {
+      const overridePhone = (document.getElementById('waPhone').value || '').trim();
+      const fallbackPhone = (document.getElementById('advisorPhone').value || '').trim();
+      const phoneDigits = (overridePhone || fallbackPhone).replace(/[^\d]/g, '');
+      const text = encodeURIComponent(document.getElementById('waCopyText').value || '');
+      document.getElementById('openWaLink').href = phoneDigits
+        ? `https://wa.me/${phoneDigits}?text=${text}`
+        : `https://wa.me/?text=${text}`;
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke, lineWidth = 1.5) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    function drawCheckBadge(x, y, text) {
+      roundRect(x, y - 10, 20, 20, 4, TEAL_DARK, null);
+      ctx.strokeStyle = CREAM_BG; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x + 4.5, y); ctx.lineTo(x + 8.5, y + 4.5); ctx.lineTo(x + 15.5, y - 4); ctx.stroke();
+      ctx.fillStyle = CHARCOAL; ctx.font = '700 18px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + 28, y + 0.5);
+    }
+
+    function drawCorners() {
+      ctx.fillStyle = TEAL_DARK;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(145, 0); ctx.quadraticCurveTo(50, 35, 0, 120); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = GOLD_BORDER;
+      ctx.beginPath(); ctx.moveTo(145, 0); ctx.lineTo(165, 0); ctx.quadraticCurveTo(58, 42, 0, 136); ctx.lineTo(0, 120); ctx.quadraticCurveTo(50, 35, 145, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = TEAL_DARK;
+      ctx.beginPath(); ctx.moveTo(W, H); ctx.lineTo(W - 180, H); ctx.quadraticCurveTo(W - 60, H - 30, W, H - 105); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = GOLD_BORDER;
+      ctx.beginPath(); ctx.moveTo(W - 180, H); ctx.lineTo(W - 205, H); ctx.quadraticCurveTo(W - 65, H - 38, W, H - 118); ctx.lineTo(W, H - 105); ctx.quadraticCurveTo(W - 60, H - 30, W - 180, H); ctx.closePath(); ctx.fill();
+    }
+
+    function drawBreakevenBadge(x, y) {
+      roundRect(x, y, 52, 17, 8.5, CREAM_BG, GOLD_BORDER, 1.2);
+      ctx.fillStyle = TEAL_DARK; ctx.font = '900 10px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('已回本', x + 26, y + 9);
+    }
+
+    function render() {
+      syncFormVisibility();
+      const mode = getDisplayMode();
+      const { fxRate, isFxUsd, displayCurrency, fmt } = getCurrencyState();
+      const title = document.getElementById('planTitle').value || '《萬年青星河計劃》';
+      const principal = Number(document.getElementById('principal').value) || 0;
+      const rebate = Number(document.getElementById('rebate').value) || 0;
+      const netPrincipal = Math.max(0, principal - rebate);
+      const growthBase = document.getElementById('growthBase').value === 'net' ? netPrincipal : principal;
+      const showGrowth = document.getElementById('showGrowth').checked;
+      const showBreakeven = document.getElementById('showBreakeven').checked;
+      const annualWithdraw = Number(document.getElementById('annualWithdraw').value) || 0;
+      const withdrawPct = principal > 0 ? ((annualWithdraw / principal) * 100) : 0;
+      const pctText = Number.isInteger(withdrawPct) ? `${withdrawPct}%` : `${withdrawPct.toFixed(1)}%`;
+      const wAccLabel = document.getElementById('w_acc_label').value;
+      const wAccBadge = document.getElementById('w_acc_badge').value;
+      const wAccDots = document.getElementById('w_acc_dots').value.split(',').map(s => s.trim()).filter(Boolean);
+      const nwAccLabel = document.getElementById('nw_acc_label').value;
+
+      const summaryInput = document.getElementById('summaryText');
+      if (!summaryManuallyEdited) summaryInput.value = buildAutoSummary();
+      const showSummary = document.getElementById('showSummary').checked;
+      const summaryText = summaryInput.value.trim();
+
+      const waInput = document.getElementById('waCopyText');
+      if (!waManuallyEdited) waInput.value = buildWhatsAppCopy();
+      syncWhatsAppLink();
+
+      const showDisclaimer = document.getElementById('showDisclaimer').checked;
+      const baseDisclaimer = document.getElementById('disclaimerText').value;
+      const disclaimerText = isFxUsd ? `${baseDisclaimer}（USD 按參考匯率 ${fxRate.toFixed(2)} 估算，非實際保單幣種）` : baseDisclaimer;
+      const showAdvisorFooter = document.getElementById('showAdvisorFooter').checked;
+      const advisorText = buildAdvisorFooterText();
+
+      document.getElementById('netPrincipalPreview').textContent = `${displayCurrency} ${fmt(netPrincipal)}`;
+
+      const years = [10, 15, 20, 25];
+      const wCv = years.map(y => Number(document.getElementById(`w_cv_${y}`).value) || 0);
+      const nwCv = years.map(y => Number(document.getElementById(`nw_cv_${y}`).value) || 0);
+
+      const notices = [];
+      if (rebate >= principal && principal > 0) notices.push('一筆過回贈高於或等於總本金，請核對。');
+      if (mode === 'both' && years.some((_, i) => wCv[i] > nwCv[i] && nwCv[i] > 0)) notices.push('部分年期「提取後退保價值」高於「不提取退保價值」，請核對計劃書。');
+      const auditEl = document.getElementById('auditNotice');
+      auditEl.textContent = notices.length > 0 ? '核對提示：' + notices.join(' ') : '';
+      auditEl.classList.toggle('hidden', notices.length === 0);
+
+      ctx.save();
+      ctx.scale(SCALE, SCALE);
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#fdfcf9'); bgGrad.addColorStop(1, '#f3eee2');
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+      drawCorners();
+
+      ctx.textBaseline = 'middle';
+      fitText(title, W / 2, LAYOUT.titleY, 680, 44, '900', 'center', CHARCOAL);
+      const titleWidth = ctx.measureText(title).width;
+      ctx.strokeStyle = GOLD_BORDER; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(140, LAYOUT.titleY); ctx.lineTo(Math.max(160, W / 2 - titleWidth / 2 - 22), LAYOUT.titleY);
+      ctx.moveTo(Math.min(W - 160, W / 2 + titleWidth / 2 + 22), LAYOUT.titleY); ctx.lineTo(W - 140, LAYOUT.titleY);
+      ctx.stroke();
+
+      const tc = LAYOUT.topCard;
+      roundRect(tc.x, tc.y, tc.w, tc.h, tc.r, CREAM_BG, GOLD_BORDER, 2.5);
+      fitText(`${displayCurrency} 總本金：${fmt(principal)}`, tc.x + tc.w / 2, tc.y + 32, tc.w - 32, 25, '700', 'center', CHARCOAL);
+      fitText(`*一筆過回贈 ${fmt(rebate)}*`, tc.x + tc.w / 2, tc.y + 64, tc.w - 32, 21, '700', 'center', TEAL_DARK);
+      ctx.strokeStyle = GOLD_BORDER; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(tc.x + 50, tc.y + 82); ctx.lineTo(tc.x + tc.w - 50, tc.y + 82); ctx.stroke();
+      fitText(`*只需 ${fmt(netPrincipal)}*`, tc.x + tc.w / 2, tc.y + 102, tc.w - 32, 23, '900', 'center', CHARCOAL);
+
+      drawCheckBadge(LAYOUT.badgeStartX, LAYOUT.badgeRow1Y, '旅行基金');
+      drawCheckBadge(LAYOUT.badgeStartX + 190, LAYOUT.badgeRow1Y, '退休基金');
+      drawCheckBadge(LAYOUT.badgeStartX + 380, LAYOUT.badgeRow1Y, '多元貨幣');
+      drawCheckBadge(LAYOUT.badgeStartX, LAYOUT.badgeRow2Y, '幫補日常開支');
+      drawCheckBadge(LAYOUT.badgeStartX + 190, LAYOUT.badgeRow2Y, '保費對沖');
+      drawCheckBadge(LAYOUT.badgeStartX + 380, LAYOUT.badgeRow2Y, '傳承下一代');
+
+      ctx.strokeStyle = '#d9cfb8'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(LAYOUT.badgeStartX + 172, 98); ctx.lineTo(LAYOUT.badgeStartX + 172, 174);
+      ctx.moveTo(LAYOUT.badgeStartX + 362, 98); ctx.lineTo(LAYOUT.badgeStartX + 362, 174);
+      ctx.stroke();
+
+      if (mode === 'no_withdraw') {
+        const nw = LAYOUT.noWithdraw;
+        roundRect(nw.ribbon.x, nw.ribbon.y, nw.ribbon.w, nw.ribbon.h, 24, TEAL_DARK, GOLD_BORDER, 2.5);
+        fitText(`不提取・長線滾存增值（${displayCurrency}）`, W / 2, nw.ribbon.y + nw.ribbon.h / 2 + 1, nw.ribbon.w - 36, 23, '900', 'center', '#ffffff');
+        roundRect(nw.accPill.x, nw.accPill.y, nw.accPill.w, nw.accPill.h, 17, CREAM_BG, GOLD_BORDER, 1.8);
+        const dotText = wAccDots.length > 0 ? `  |  第 ${wAccDots.join(' / ')} 年` : '';
+        fitText(`${nwAccLabel}${dotText}`, W / 2, nw.accPill.y + nw.accPill.h / 2 + 1, nw.accPill.w - 30, 17, '700', 'center', TEAL_DARK);
+
+        const totalGridW = nw.cardW * 4 + nw.gap * 3 + 96;
+        const startX = (W - totalGridW) / 2;
+
+        years.forEach((yr, i) => {
+          const x = startX + i * (nw.cardW + nw.gap);
+          const cv = nwCv[i];
+          const growthText = showGrowth ? formatGrowth(cv, growthBase) : '';
+          const isBreakeven = showBreakeven && growthBase > 0 && cv >= growthBase;
+
+          roundRect(x, nw.headerY, nw.cardW, nw.headerH, 13, TEAL_MID, null);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 22px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`${yr}年後`, x + nw.cardW / 2, nw.headerY + nw.headerH / 2 + 1);
+          if (isBreakeven) drawBreakevenBadge(x + nw.cardW - 58, nw.headerY - 9);
+
+          roundRect(x, nw.cardY, nw.cardW, nw.cardH, 15, CARD_WHITE, GOLD_BORDER, 2.4);
+          ctx.fillStyle = MUTED_SLATE; ctx.font = '500 15px "Noto Sans TC", sans-serif';
+          ctx.fillText('預期退保價值', x + nw.cardW / 2, nw.cardY + 34);
+          fitText(fmt(cv), x + nw.cardW / 2, nw.cardY + 82, nw.cardW - 22, 30, '900', 'center', TEAL_DARK);
+          if (growthText) {
+            roundRect(x + 16, nw.cardY + 118, nw.cardW - 32, 36, 18, TEAL_DARK, null);
+            fitText(growthText, x + nw.cardW / 2, nw.cardY + 137, nw.cardW - 44, 15, '700', 'center', CREAM_BG);
+          }
+        });
+
+        const inhX = startX + 4 * (nw.cardW + nw.gap) + 16;
+        ctx.fillStyle = CHARCOAL; ctx.font = '900 21px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('120歲', inhX + 36, nw.cardY + 54); ctx.fillText('↓', inhX + 36, nw.cardY + 86);
+        roundRect(inhX + 2, nw.cardY + 112, 68, 38, 10, CREAM_BG, GOLD_BORDER, 1.8);
+        ctx.fillStyle = TEAL_DARK; ctx.font = '900 19px "Noto Sans TC", sans-serif'; ctx.fillText('傳承', inhX + 36, nw.cardY + 132);
+      } else {
+        const b = LAYOUT.both;
+        const colX = LAYOUT.cols.x;
+        const colW = LAYOUT.cols.w;
+
+        roundRect(b.ribbon.x, b.ribbon.y, b.ribbon.w, b.ribbon.h, 22, TEAL_DARK, GOLD_BORDER, 2.5);
+        fitText(`每年提取 ${fmt(annualWithdraw)}（${displayCurrency}）`, W / 2, b.ribbon.y + b.ribbon.h / 2 + 1, b.ribbon.w - 30, 23, '900', 'center', '#ffffff');
+        roundRect(b.pctPill.x, b.pctPill.y, b.pctPill.w, b.pctPill.h, 12.5, CREAM_BG, GOLD_BORDER, 1.8);
+        ctx.fillStyle = TEAL_DARK; ctx.font = '900 16px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`本金 ${pctText}`, W / 2, b.pctPill.y + b.pctPill.h / 2 + 1);
+
+        ctx.fillStyle = CHARCOAL; ctx.font = '900 19px "Noto Sans TC", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(wAccLabel, 34, b.wHeaderY + 15);
+        if (wAccBadge.trim()) {
+          roundRect(184, b.wHeaderY, 108, 28, 14, TEAL_DARK, null);
+          ctx.fillStyle = CREAM_BG; ctx.font = '700 14.5px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(wAccBadge, 238, b.wHeaderY + 15);
+        }
+        if (wAccDots.length > 0) {
+          const startX = 66;
+          const stepX = wAccDots.length > 1 ? Math.min(72, 190 / (wAccDots.length - 1)) : 0;
+          if (wAccDots.length > 1) {
+            ctx.strokeStyle = GOLD_BORDER; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(startX, b.wCardY + 52); ctx.lineTo(startX + stepX * (wAccDots.length - 1), b.wCardY + 52); ctx.stroke();
+          }
+          wAccDots.forEach((label, idx) => {
+            const cx = startX + stepX * idx;
+            ctx.beginPath(); ctx.arc(cx, b.wCardY + 52, 15, 0, Math.PI * 2);
+            ctx.fillStyle = CREAM_BG; ctx.fill(); ctx.strokeStyle = GOLD_BORDER; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = CHARCOAL; ctx.font = '700 13.5px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(label, cx, b.wCardY + 53);
+          });
+        }
+
+        years.forEach((yr, i) => {
+          const x = colX[i];
+          const extracted = annualWithdraw * yr;
+          const cv = wCv[i];
+          const total = extracted + cv;
+          const growthText = showGrowth ? formatGrowth(total, growthBase) : '';
+          const isBreakeven = showBreakeven && growthBase > 0 && total >= growthBase;
+
+          roundRect(x, b.wHeaderY, colW, b.wHeaderH, 15, TEAL_MID, null);
+          ctx.fillStyle = '#ffffff'; ctx.font = '700 17px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`${yr}年後`, x + colW / 2, b.wHeaderY + b.wHeaderH / 2 + 1);
+          if (isBreakeven) drawBreakevenBadge(x + colW - 54, b.wHeaderY - 8);
+
+          roundRect(x, b.wCardY, colW, b.wCardH, 11, CARD_WHITE, GOLD_BORDER, 2);
+          ctx.fillStyle = MUTED_SLATE; ctx.font = '500 12.5px "Noto Sans TC", sans-serif';
+          ctx.fillText('已提取：', x + colW / 2, b.wCardY + 15);
+          fitText(fmt(extracted), x + colW / 2, b.wCardY + 33, colW - 14, 19, '900', 'center', CHARCOAL);
+          ctx.strokeStyle = '#e5dcc5'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x + 12, b.wCardY + 46); ctx.lineTo(x + colW - 12, b.wCardY + 46); ctx.stroke();
+          ctx.fillStyle = MUTED_SLATE; ctx.font = '500 12px "Noto Sans TC", sans-serif';
+          ctx.fillText('預期退保價值：', x + colW / 2, b.wCardY + 59);
+          fitText(fmt(cv), x + colW / 2, b.wCardY + 77, colW - 14, 19, '900', 'center', CHARCOAL);
+          roundRect(x, b.wCardY + 87, colW, 45, 9, TEAL_DARK, null);
+          ctx.fillStyle = CREAM_BG; ctx.font = '500 11px "Noto Sans TC", sans-serif';
+          ctx.fillText('預期總額：', x + colW / 2, b.wCardY + 98);
+          fitText(fmt(total), x + colW / 2, b.wCardY + 113, colW - 14, 18, '900', 'center', '#ffffff');
+          if (growthText) fitText(growthText, x + colW / 2, b.wCardY + 126, colW - 14, 10.5, '700', 'center', CREAM_BG);
+        });
+
+        ctx.fillStyle = CHARCOAL; ctx.font = '900 19px "Noto Sans TC", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('120歲 →', b.rightLabelX, b.wHeaderY + 16);
+        roundRect(b.inheritBox.x, b.wHeaderY + 1, b.inheritBox.w, b.inheritBox.h, b.inheritBox.r, CREAM_BG, GOLD_BORDER, 1.5);
+        ctx.fillStyle = TEAL_DARK; ctx.font = '700 15.5px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('傳承', b.inheritBox.x + b.inheritBox.w / 2, b.wHeaderY + 15);
+
+        ctx.strokeStyle = GOLD_BORDER; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(LAYOUT.marginX, b.dividerY); ctx.lineTo(W - LAYOUT.marginX, b.dividerY); ctx.stroke();
+
+        roundRect(36, b.nwHeaderY, 200, b.nwHeaderH, 14.5, TEAL_DARK, null);
+        ctx.fillStyle = CREAM_BG; ctx.font = '700 19px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('不提取情況', 136, b.nwHeaderY + b.nwHeaderH / 2 + 1);
+        ctx.fillStyle = CHARCOAL; ctx.font = '700 17px "Noto Sans TC", sans-serif';
+        ctx.fillText(nwAccLabel, 136, b.nwCardY + 26);
+
+        years.forEach((yr, i) => {
+          const x = colX[i];
+          const cv = nwCv[i];
+          const growthText = showGrowth ? formatGrowth(cv, growthBase) : '';
+          const isBreakeven = showBreakeven && growthBase > 0 && cv >= growthBase;
+
+          roundRect(x, b.nwHeaderY, colW, b.nwHeaderH, 14.5, TEAL_MID, null);
+          ctx.fillStyle = '#ffffff'; ctx.font = '700 16.5px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`${yr}年後`, x + colW / 2, b.nwHeaderY + b.nwHeaderH / 2 + 1);
+          if (isBreakeven) drawBreakevenBadge(x + colW - 54, b.nwHeaderY - 8);
+
+          roundRect(x, b.nwCardY, colW, b.nwCardH, 11, CARD_WHITE, GOLD_BORDER, 2);
+          ctx.fillStyle = MUTED_SLATE; ctx.font = '500 12px "Noto Sans TC", sans-serif';
+          ctx.fillText('預期退保價值：', x + colW / 2, b.nwCardY + 15);
+          fitText(fmt(cv), x + colW / 2, b.nwCardY + 34, colW - 14, 19.5, '900', 'center', TEAL_DARK);
+          if (growthText) {
+            roundRect(x + 14, b.nwCardY + 42, colW - 28, 15, 7.5, CREAM_BG, null);
+            fitText(growthText, x + colW / 2, b.nwCardY + 50, colW - 36, 10, '700', 'center', TEAL_DARK);
+          }
+        });
+
+        ctx.fillStyle = CHARCOAL; ctx.font = '900 19px "Noto Sans TC", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('120歲 →', b.rightLabelX, b.nwHeaderY + 15);
+        roundRect(b.inheritBox.x, b.nwHeaderY + 1, b.inheritBox.w, b.inheritBox.h, b.inheritBox.r, CREAM_BG, GOLD_BORDER, 1.5);
+        ctx.fillStyle = TEAL_DARK; ctx.font = '700 15.5px "Noto Sans TC", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('傳承', b.inheritBox.x + b.inheritBox.w / 2, b.nwHeaderY + 15);
+      }
+
+      if (showSummary && summaryText) {
+        const s = LAYOUT.summary;
+        roundRect(s.x, s.y, s.w, s.h, s.r, CREAM_BG, GOLD_BORDER, 1.8);
+        fitText(summaryText, W / 2, s.y + s.h / 2 + 1, s.w - 32, 14.5, '700', 'center', TEAL_DARK);
+      }
+      if (showAdvisorFooter && advisorText.trim()) fitText(advisorText, W / 2, LAYOUT.footerY, W - 240, 13.5, '700', 'center', TEAL_DARK);
+      if (showDisclaimer && disclaimerText.trim()) fitText(disclaimerText, W / 2, LAYOUT.disclaimerY, W - 240, 11, '400', 'center', MUTED_SLATE);
+      ctx.restore();
+    }
+
+    ['advisorName', 'advisorPhone', 'advisorEmail'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { saveAdvisorCard(); render(); });
+    });
+
+    document.getElementById('clearCardBtn').addEventListener('click', () => {
+      ['advisorName', 'advisorPhone', 'advisorEmail'].forEach(id => { document.getElementById(id).value = ''; });
+      try { localStorage.removeItem(CARD_STORAGE_KEY); } catch (_) {}
+      render();
+    });
+
+    document.querySelectorAll('input, select').forEach(el => {
+      if (['summaryText', 'waCopyText', 'advisorName', 'advisorPhone', 'advisorEmail'].includes(el.id)) return;
+      el.addEventListener('input', render);
+      el.addEventListener('change', render);
+    });
+
+    document.getElementById('summaryText').addEventListener('input', () => { summaryManuallyEdited = true; render(); });
+    document.getElementById('regenSummaryBtn').addEventListener('click', () => { summaryManuallyEdited = false; render(); });
+    document.getElementById('copySummaryBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('summaryText').value);
+      const btn = document.getElementById('copySummaryBtn'); const old = btn.textContent;
+      btn.textContent = '已複製 ✓'; setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+
+    document.getElementById('waCopyText').addEventListener('input', () => { waManuallyEdited = true; syncWhatsAppLink(); });
+    document.getElementById('regenWaBtn').addEventListener('click', () => { waManuallyEdited = false; render(); });
+    document.getElementById('copyWaBtn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('waCopyText').value);
+      const btn = document.getElementById('copyWaBtn'); const old = btn.textContent;
+      btn.textContent = '已複製 ✓'; setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      NUMERIC_FIELD_IDS.forEach(id => { document.getElementById(id).value = ''; });
+      summaryManuallyEdited = false; waManuallyEdited = false; render();
+    });
+
+    function buildFileName(ext) {
+      const { isFxUsd, fxRate, displayCurrency } = getCurrencyState();
+      const rawPrincipal = Number(document.getElementById('principal').value) || 0;
+      const shownPrincipal = Math.round(isFxUsd ? rawPrincipal / fxRate : rawPrincipal);
+      const title = document.getElementById('planTitle').value.replace(/[《》\s]/g, '') || '萬年青星河計劃';
+      const suffix = getDisplayMode() === 'no_withdraw' ? '_純滾存' : '';
+      const fxTag = isFxUsd ? '_FX估算' : '';
+      return `${title}_${displayCurrency}${shownPrincipal}${fxTag}${suffix}.${ext}`;
+    }
+
+    function showMobileSaveFallback(url, fileName) {
+      const panel = document.getElementById('mobileSavePanel');
+      const img = document.getElementById('mobilePreviewImg');
+      const title = document.getElementById('mobileSaveTitle');
+      img.src = url;
+      title.textContent = `手機儲存備援（${fileName}）`;
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.getElementById('closeMobileSaveBtn').addEventListener('click', () => {
+      document.getElementById('mobileSavePanel').classList.add('hidden');
+    });
+
+    document.getElementById('reopenMobileSaveBtn').addEventListener('click', () => {
+      const fileName = buildFileName('jpg');
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+        const url = URL.createObjectURL(blob);
+        activeBlobUrl = url;
+        showMobileSaveFallback(url, fileName);
+      }, 'image/jpeg', 0.95);
+    });
+
+    function saveImage(mimeType, ext, quality) {
+      const fileName = buildFileName(ext);
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+        const url = URL.createObjectURL(blob);
+        activeBlobUrl = url;
+
+        if (isMobile) {
+          const file = new File([blob], fileName, { type: mimeType });
+          const canNativeShare =
+            typeof navigator.share === 'function' &&
+            (!navigator.canShare || navigator.canShare({ files: [file] }));
+
+          if (canNativeShare) {
+            try {
+              await navigator.share({ files: [file], title: fileName });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') {
+                showMobileSaveFallback(url, fileName);
+                return;
+              }
+            }
+          }
+          showMobileSaveFallback(url, fileName);
+          return;
+        }
+
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => {
+          if (activeBlobUrl === url) { URL.revokeObjectURL(url); activeBlobUrl = ''; }
+        }, 15000);
+      }, mimeType, quality);
+    }
+
+    document.getElementById('saveJpgBtn').addEventListener('click', () => saveImage('image/jpeg', 'jpg', 0.95));
+    document.getElementById('savePngBtn').addEventListener('click', () => saveImage('image/png', 'png'));
+
+    loadAdvisorCard();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(render);
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
