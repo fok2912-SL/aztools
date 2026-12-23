@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy Review 保單檢視生成器</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-yellow: #FCF9EC;
+      --panel-bg: #F5F0DC;
+      --box-bg: #FAF6E8;
+      --input-bg: #FFFDF7;
+      --line: #E5DEC9;
+      --ink: #1F2937;
+      --muted: #6B7280;
+      --forest: #1F4E46;
+      --navy: #1F334A;
+      --gold: #C9A24B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-yellow);
+      color: var(--ink);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* 左側編輯面板（日系淺黃暖色） */
+    .editor {
+      width: 430px;
+      min-width: 370px;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      overflow-y: auto;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    .editor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .editor h2 {
+      font-size: 17px;
+      color: var(--forest);
+      font-weight: 800;
+    }
+    .back-btn {
+      font-size: 12px;
+      color: var(--forest);
+      text-decoration: none;
+      background: #EDE6D1;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .back-btn:hover { background: #E3DAC0; }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .btn-download, .btn-preview-img, .btn-clear {
+      width: 100%;
+      padding: 10px 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-download {
+      background: linear-gradient(135deg, #c9a24b, #e0bd66);
+      color: #1F2937;
+    }
+    .btn-preview-img {
+      background: var(--forest);
+      color: #ffffff;
+    }
+    .btn-clear {
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #FCA5A5;
+      margin-bottom: 14px;
+    }
+    .btn-download:hover, .btn-preview-img:hover, .btn-clear:hover { opacity: 0.92; }
+
+    .section-box {
+      background: var(--box-bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .section-box h3 {
+      font-size: 12.5px;
+      color: var(--forest);
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .form-group { margin-bottom: 8px; }
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      color: #374151;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    /* 統一所有輸入框底色與邊框 */
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--forest);
+      box-shadow: 0 0 0 2px rgba(31, 78, 70, 0.18);
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 54px;
+      line-height: 1.45;
+    }
+
+    .side-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .side-tab {
+      padding: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--muted);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .side-tab.active.existing {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    .side-tab.active.proposed {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #ffffff;
+    }
+
+    .policy-edit-item {
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .policy-edit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #9A6B0D;
+    }
+    .btn-del {
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #FCA5A5;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-add {
+      width: 100%;
+      padding: 8px;
+      background: #EDE6D1;
+      color: var(--forest);
+      border: 1px dashed var(--gold);
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-add:hover { background: #E3DAC0; }
+
+    /* 右側預覽區（淺黃底） */
+    .preview-wrapper {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px;
+      overflow: auto;
+      background: var(--bg-yellow);
+    }
+
+    /* 要截圖的海報主體（淺黃底） */
+    #poster {
+      width: 1120px;
+      background: var(--bg-yellow);
+      padding: 30px 34px 24px;
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      box-shadow: 0 12px 32px rgba(31, 78, 70, 0.08);
+      border-radius: 12px;
+    }
+
+    .poster-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid var(--line);
+    }
+    .poster-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .poster-title-en {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--navy);
+      letter-spacing: -0.3px;
+    }
+    .poster-title-zh {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--forest);
+    }
+    .poster-meta {
+      font-size: 15px;
+      color: #374151;
+      font-weight: 500;
+    }
+    .poster-meta strong {
+      font-weight: 800;
+      color: #111827;
+    }
+    .poster-meta .sep {
+      margin: 0 10px;
+      color: #9ca3af;
+    }
+
+    /* 兩欄比較區 */
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 18px;
+      align-items: start;
+    }
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-radius: 8px;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+    .col-header.existing { background: var(--navy); }
+    .col-header.proposed { background: var(--forest); }
+    .col-header h3 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .col-count {
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+
+    .policy-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(31, 78, 70, 0.04);
+    }
+    .policy-card.existing { border-left: 4px solid var(--navy); }
+    .policy-card.proposed { border-left: 4px solid var(--forest); }
+
+    .p-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .p-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .p-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .policy-card.existing .p-num { background: var(--navy); }
+    .policy-card.proposed .p-num { background: var(--forest); }
+
+    .p-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #111827;
+    }
+    .p-company {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 99px;
+      background: #EDE6D1;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+    .policy-card.proposed .p-company {
+      background: #e6f2ef;
+      color: var(--forest);
+    }
+
+    .p-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr 0.9fr 0.9fr;
+      gap: 8px;
+      padding: 7px 10px;
+      background: #FAF6E8;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      border: 1px solid var(--line);
+    }
+    .p-stat-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 1px;
+    }
+    .p-stat-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .p-stat-val.red { color: #b91c1c; }
+
+    .p-content {
+      font-size: 12.5px;
+      color: #374151;
+      line-height: 1.5;
+      white-space: pre-line;
+      padding-left: 2px;
+    }
+
+    /* 底部自動保障範圍總結 */
+    .summary-box {
+      background: #FAF6E8;
+      border: 1.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    .summary-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #9a6b0d;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .summary-badge {
+      font-size: 11px;
+      background: #f3e5b8;
+      color: #7c560a;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
+    }
+    .summary-table th {
+      background: #f5f0dc;
+      color: var(--forest);
+      padding: 8px 12px;
+      text-align: left;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+    }
+    .summary-table th:nth-child(2),
+    .summary-table th:nth-child(3),
+    .summary-table th:nth-child(4),
+    .summary-table td:nth-child(2),
+    .summary-table td:nth-child(3),
+    .summary-table td:nth-child(4) {
+      text-align: right;
+    }
+    .summary-table td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #f1ece0;
+      color: #1f2937;
+      font-weight: 600;
+    }
+    .summary-table tr:last-child td {
+      border-bottom: none;
+      background: #faf7ee;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .diff-up { color: #047857; font-weight: 800; }
+    .diff-down { color: #b91c1c; font-weight: 800; }
+    .diff-same { color: var(--muted); }
+
+    .summary-note {
+      font-size: 12.5px;
+      color: #374151;
+      line-height: 1.55;
+      white-space: pre-line;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--gold);
+    }
+
+    .poster-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding-top: 4px;
+    }
+    .advisor-info {
+      font-weight: 600;
+      color: var(--forest);
+    }
+
+    /* 長按存相 Modal */
+    .img-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .img-modal.open { display: flex; }
+    .img-modal-box {
+      background: var(--bg-yellow);
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 94vw;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .img-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--forest);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .img-modal-close {
+      background: var(--forest);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+    .img-modal-box img {
+      max-width: 100%;
+      max-height: 76vh;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #fff;
+      -webkit-touch-callout: default;
+    }
+
+    @media (max-width: 1180px) {
+      body { flex-direction: column; }
+      .editor { width: 100%; min-width: 0; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--line); }
+      .preview-wrapper { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 左側編輯面板 -->
+  <div class="editor">
+    <div class="editor-top">
+      <h2>Policy Review 編輯器</h2>
+      <a href="index.html" class="back-btn">← 返回百寶箱</a>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-download" onclick="downloadImage()">⬇ 下載高清 JPG</button>
+      <button class="btn-preview-img" onclick="openLongPressImage()">📱 長按存相預覽</button>
+    </div>
+    <button class="btn-clear" onclick="clearAllData()">🗑 清除資料（重新輸入）</button>
+
+    <div class="section-box">
+      <h3>基本資料</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>客戶名稱</label>
+          <input type="text" id="in-client" value="Hannah" oninput="render()">
+        </div>
+        <div class="form-group">
+          <label>檢視日期</label>
+          <input type="text" id="in-date" value="23/12/2026" oninput="render()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>左欄標題</label>
+          <input type="text" id="in-left-title" value="現有保單" oninput="render()">
+        </div>
+        <div class="form-group">
+          <label>右欄標題</label>
+          <input type="text" id="in-right-title" value="新保單建議" oninput="render()">
+        </div>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h3>編輯保單內容</h3>
+      <div class="side-tabs">
+        <button class="side-tab active existing" id="tab-existing" onclick="switchSide('existing')">現有保單</button>
+        <button class="side-tab proposed" id="tab-proposed" onclick="switchSide('proposed')">新保單建議</button>
+      </div>
+      <div id="policy-editor-list"></div>
+      <button class="btn-add" onclick="addPolicy()">＋ 新增一份保單</button>
+    </div>
+
+    <div class="section-box">
+      <h3>額外補充說明（可選）</h3>
+      <div class="form-group" style="margin-bottom:0;">
+        <textarea id="in-summary-note" placeholder="可輸入額外重點（例如：危疾升級為多重賠償、意外延長至85歲），留空則不顯示" oninput="render()">• 危疾保障升級為多重賠償，意外保障延長至 85 歲。</textarea>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h3>底部備註</h3>
+      <div class="form-group" style="margin-bottom:0;">
+        <input type="text" id="in-disclaimer" value="本表僅供保單檢視及討論之用，實際保障、保費及條款以正式保單文件為準。" oninput="render()">
+      </div>
+    </div>
+  </div>
+
+  <!-- 右側海報預覽區 -->
+  <div class="preview-wrapper">
+    <div id="poster">
+      <div class="poster-header">
+        <div class="poster-title-group">
+          <span class="poster-title-en">Policy Review</span>
+          <span class="poster-title-zh">保單檢視</span>
+        </div>
+        <div class="poster-meta">
+          客戶：<strong id="out-client">Hannah</strong>
+          <span class="sep">|</span>
+          檢視日期：<strong id="out-date">23/12/2026</strong>
+        </div>
+      </div>
+
+      <div class="columns">
+        <div>
+          <div class="col-header existing">
+            <h3 id="out-left-title">現有保單</h3>
+            <span class="col-count" id="out-left-count">4 份保單</span>
+          </div>
+          <div id="out-existing-list"></div>
+        </div>
+        <div>
+          <div class="col-header proposed">
+            <h3 id="out-right-title">新保單建議</h3>
+            <span class="col-count" id="out-right-count">4 份保單</span>
+          </div>
+          <div id="out-proposed-list"></div>
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-title">
+          <span>保障範圍總結</span>
+          <span class="summary-badge">根據輸入資料自動計算</span>
+        </div>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>保障項目</th>
+              <th id="sum-head-left">現有保單</th>
+              <th id="sum-head-right">新保單建議</th>
+              <th>變化 / 差額</th>
+            </tr>
+          </thead>
+          <tbody id="out-summary-tbody"></tbody>
+        </table>
+        <div class="summary-note" id="out-summary-note"></div>
+      </div>
+
+      <div class="poster-footer">
+        <span class="advisor-info" id="out-advisor"></span>
+        <span id="out-disclaimer"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 長按存相 Modal -->
+  <div class="img-modal" id="imgModal" onclick="if(event.target===this)closeLongPressImage()">
+    <div class="img-modal-box">
+      <div class="img-modal-header">
+        <span>長按圖片即可「儲存影像 / 加入照片」</span>
+        <button class="img-modal-close" onclick="closeLongPressImage()">關閉</button>
+      </div>
+      <img id="longPressImg" alt="Policy Review JPG 預覽" />
+    </div>
+  </div>
+
+  <script>
+    const data = {
+      existing: [
+        {
+          name: "人生意外保障計劃",
+          company: "Generali",
+          no: "PZ200585",
+          premium: "每年港元 1,110",
+          term: "1年",
+          value: "–",
+          content: "保險內容：\n1. 意外死亡保障港元 1,000,000\n2. 意外醫療港元 20,000"
+        },
+        {
+          name: "首選健康保100+保費回贈",
+          company: "YF Life",
+          no: "86945741",
+          premium: "每月港元 433",
+          term: "20年",
+          value: "港元 32,291",
+          content: "保險內容：危疾保障港元 500,000"
+        },
+        {
+          name: "自願醫保粉紅計劃",
+          company: "Bowtie",
+          no: "–",
+          premium: "每月港元 280",
+          term: "終身",
+          value: "–",
+          content: "保險內容：醫療保障（半私家房）"
+        },
+        {
+          name: "新一代靈活100萬用壽險",
+          company: "YF Life",
+          no: "86945725",
+          premium: "每月港元 170",
+          term: "已停供",
+          termRed: true,
+          value: "港元 18,882",
+          content: "保險內容：人壽保障港元 300,000"
+        }
+      ],
+      proposed: [
+        {
+          name: "常守護意外",
+          company: "Sunlife",
+          no: "–",
+          premium: "每年港元 1,288",
+          term: "保障至85歲",
+          value: "–",
+          content: "保險內容：\n1. 意外死亡保障港元 500,000\n2. 醫療意外港元 20,000"
+        },
+        {
+          name: "萬家康卓越保",
+          company: "Sunlife",
+          no: "–",
+          premium: "每年港元 9,445",
+          term: "20年",
+          value: "–",
+          content: "保險內容：危疾保障港元 500,000"
+        },
+        {
+          name: "自願醫保粉紅計劃",
+          company: "Bowtie",
+          no: "–",
+          premium: "每月港元 280",
+          term: "終身",
+          value: "–",
+          content: "保險內容：醫療保障（半私家房）"
+        },
+        {
+          name: "新一代靈活100萬用壽險",
+          company: "YF Life",
+          no: "86945725",
+          premium: "每月港元 170",
+          term: "已停供",
+          termRed: true,
+          value: "港元 18,882",
+          content: "保險內容：人壽保障港元 300,000"
+        }
+      ]
+    };
+
+    let currentSide = 'existing';
+
+    function switchSide(side) {
+      currentSide = side;
+      document.getElementById('tab-existing').classList.toggle('active', side === 'existing');
+      document.getElementById('tab-proposed').classList.toggle('active', side === 'proposed');
+      renderEditor();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function clearAllData() {
+      if (!confirm('確定要清除所有客戶資料及保單紀錄嗎？')) return;
+      document.getElementById('in-client').value = '';
+      document.getElementById('in-date').value = '';
+      document.getElementById('in-summary-note').value = '';
+      data.existing = [];
+      data.proposed = [];
+      renderEditor();
+      render();
+    }
+
+    function renderEditor() {
+      const list = data[currentSide];
+      const container = document.getElementById('policy-editor-list');
+      if (list.length === 0) {
+        container.innerHTML = `<div style="text-align:center;color:#6B7280;font-size:12px;padding:12px 0;">暫無保單，請撳下方「新增一份保單」</div>`;
+        return;
+      }
+      container.innerHTML = list.map((p, idx) => `
+        <div class="policy-edit-item">
+          <div class="policy-edit-header">
+            <span>保單 #${idx + 1}</span>
+            <button class="btn-del" onclick="deletePolicy(${idx})">刪除</button>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>計劃名稱</label>
+              <input type="text" value="${escapeHtml(p.name)}" oninput="updateField(${idx}, 'name', this.value)">
+            </div>
+            <div class="form-group">
+              <label>保險公司</label>
+              <input type="text" value="${escapeHtml(p.company)}" oninput="updateField(${idx}, 'company', this.value)">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>保單號碼</label>
+              <input type="text" value="${escapeHtml(p.no)}" oninput="updateField(${idx}, 'no', this.value)">
+            </div>
+            <div class="form-group">
+              <label>保費</label>
+              <input type="text" value="${escapeHtml(p.premium)}" oninput="updateField(${idx}, 'premium', this.value)">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>供款年期</label>
+              <input type="text" value="${escapeHtml(p.term)}" oninput="updateField(${idx}, 'term', this.value)">
+            </div>
+            <div class="form-group">
+              <label>戶口價值</label>
+              <input type="text" value="${escapeHtml(p.value)}" oninput="updateField(${idx}, 'value', this.value)">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>保險內容</label>
+            <textarea oninput="updateField(${idx}, 'content', this.value)">${escapeHtml(p.content)}</textarea>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateField(idx, field, val) {
+      data[currentSide][idx][field] = val;
+      if (field === 'term') {
+        data[currentSide][idx].termRed = val.includes('已停供');
+      }
+      render();
+    }
+
+    function addPolicy() {
+      data[currentSide].push({
+        name: "新保單名稱",
+        company: "保險公司",
+        no: "–",
+        premium: "每年港元 0",
+        term: "終身",
+        value: "–",
+        content: "保險內容："
+      });
+      renderEditor();
+      render();
+    }
+
+    function deletePolicy(idx) {
+      data[currentSide].splice(idx, 1);
+      renderEditor();
+      render();
+    }
+
+    function parseAnnualPremium(str) {
+      if (!str) return 0;
+      const m = String(str).replace(/,/g, '').match(/[\d.]+/);
+      if (!m) return 0;
+      const num = parseFloat(m[0]);
+      if (isNaN(num)) return 0;
+      if (String(str).includes('每月') || String(str).toLowerCase().includes('/m')) return num * 12;
+      if (String(str).includes('每季')) return num * 4;
+      if (String(str).includes('每半年')) return num * 2;
+      return num;
+    }
+
+    function extractAmount(text, regex) {
+      if (!text) return 0;
+      const clean = String(text).replace(/,/g, '');
+      const m = clean.match(regex);
+      if (!m || !m[1]) return 0;
+      const val = parseFloat(m[1]);
+      return isNaN(val) ? 0 : val;
+    }
+
+    function summarizeSide(list) {
+      let life = 0, ci = 0, accDeath = 0, accMed = 0, annualPrem = 0;
+      const medicalLevels = [];
+
+      list.forEach(p => {
+        const c = p.content || '';
+        const name = p.name || '';
+        annualPrem += parseAnnualPremium(p.premium);
+
+        life += extractAmount(c, /人壽[^0-9]{0,8}([\d.]+)/);
+        ci += extractAmount(c, /危疾[^0-9]{0,8}([\d.]+)/);
+        accDeath += extractAmount(c, /意外死亡[^0-9]{0,8}([\d.]+)/);
+        accMed += extractAmount(c, /(?:意外醫療|醫療意外)[^0-9]{0,8}([\d.]+)/);
+
+        if (c.includes('醫療保障') || name.includes('醫保')) {
+          if (c.includes('私家房') && !c.includes('半私家房')) medicalLevels.push('私家房');
+          else if (c.includes('半私家房')) medicalLevels.push('半私家房');
+          else if (c.includes('普通房') || c.includes('大房')) medicalLevels.push('普通房');
+          else medicalLevels.push('已涵蓋');
+        }
+      });
+
+      const uniqueMed = [...new Set(medicalLevels)];
+      return {
+        life, ci, accDeath, accMed, annualPrem,
+        medicalText: uniqueMed.length ? uniqueMed.join(' / ') : '—'
+      };
+    }
+
+    function fmtHKD(val) {
+      if (!val || val === 0) return '—';
+      return 'HK$' + Math.round(val).toLocaleString('en-US');
+    }
+
+    function fmtDiff(oldVal, newVal) {
+      const diff = Math.round(newVal - oldVal);
+      if (diff === 0) return `<span class="diff-same">維持不變</span>`;
+      const sign = diff > 0 ? '+' : '-';
+      const cls = diff > 0 ? 'diff-up' : 'diff-down';
+      return `<span class="${cls}">${sign}HK$${Math.abs(diff).toLocaleString('en-US')}</span>`;
+    }
+
+    function renderSummaryTable() {
+      const left = summarizeSide(data.existing);
+      const right = summarizeSide(data.proposed);
+
+      document.getElementById('sum-head-left').textContent = document.getElementById('in-left-title').value || '現有保單';
+      document.getElementById('sum-head-right').textContent = document.getElementById('in-right-title').value || '新保單建議';
+
+      const medDiff = left.medicalText !== right.medicalText
+        ? `<span class="diff-up">${escapeHtml(right.medicalText)}</span>`
+        : `<span class="diff-same">維持不變</span>`;
+
+      const rows = [
+        ['危疾保障總額', fmtHKD(left.ci), fmtHKD(right.ci), fmtDiff(left.ci, right.ci)],
+        ['人壽保障總額', fmtHKD(left.life), fmtHKD(right.life), fmtDiff(left.life, right.life)],
+        ['意外死亡保障總額', fmtHKD(left.accDeath), fmtHKD(right.accDeath), fmtDiff(left.accDeath, right.accDeath)],
+        ['意外醫療保障總額', fmtHKD(left.accMed), fmtHKD(right.accMed), fmtDiff(left.accMed, right.accMed)],
+        ['住院醫療保障', left.medicalText, right.medicalText, medDiff],
+        ['預計每年總保費（含月供換算）', fmtHKD(left.annualPrem), fmtHKD(right.annualPrem), fmtDiff(left.annualPrem, right.annualPrem)]
+      ];
+
+      document.getElementById('out-summary-tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td>${r[0]}</td>
+          <td>${r[1]}</td>
+          <td>${r[2]}</td>
+          <td>${r[3]}</td>
+        </tr>
+      `).join('');
+
+      const noteEl = document.getElementById('out-summary-note');
+      const noteVal = document.getElementById('in-summary-note').value.trim();
+      if (noteVal) {
+        noteEl.textContent = noteVal;
+        noteEl.style.display = 'block';
+      } else {
+        noteEl.style.display = 'none';
+      }
+    }
+
+    function buildPolicyCards(list, typeClass) {
+      if (list.length === 0) {
+        return `<div class="policy-card ${typeClass}" style="text-align:center;color:#9ca3af;font-size:13px;">暫無保單資料</div>`;
+      }
+      return list.map((p, i) => `
+        <div class="policy-card ${typeClass}">
+          <div class="p-head">
+            <div class="p-title-wrap">
+              <span class="p-num">${i + 1}</span>
+              <span class="p-name">${escapeHtml(p.name)}</span>
+            </div>
+            <span class="p-company">${escapeHtml(p.company)}</span>
+          </div>
+          <div class="p-grid">
+            <div>
+              <div class="p-stat-label">保單號碼</div>
+              <div class="p-stat-val">${escapeHtml(p.no)}</div>
+            </div>
+            <div>
+              <div class="p-stat-label">保費</div>
+              <div class="p-stat-val">${escapeHtml(p.premium)}</div>
+            </div>
+            <div>
+              <div class="p-stat-label">供款年期</div>
+              <div class="p-stat-val ${p.termRed || (p.term && p.term.includes('已停供')) ? 'red' : ''}">${escapeHtml(p.term)}</div>
+            </div>
+            <div>
+              <div class="p-stat-label">戶口價值</div>
+              <div class="p-stat-val">${escapeHtml(p.value)}</div>
+            </div>
+          </div>
+          <div class="p-content">${escapeHtml(p.content)}</div>
+        </div>
+      `).join('');
+    }
+
+    function loadAdvisorInfo() {
+      try {
+        const raw = localStorage.getItem('advisorProfile');
+        if (raw) {
+          const prof = JSON.parse(raw);
+          const parts = [prof.name, prof.title, prof.phone].filter(Boolean);
+          if (parts.length) {
+            document.getElementById('out-advisor').textContent = '聯絡顧問：' + parts.join(' ｜ ');
+            return;
+          }
+        }
+      } catch (e) {}
+      document.getElementById('out-advisor').textContent = '';
+    }
+
+    function render() {
+      document.getElementById('out-client').textContent = document.getElementById('in-client').value || '—';
+      document.getElementById('out-date').textContent = document.getElementById('in-date').value || '—';
+      document.getElementById('out-left-title').textContent = document.getElementById('in-left-title').value;
+      document.getElementById('out-right-title').textContent = document.getElementById('in-right-title').value;
+      document.getElementById('out-left-count').textContent = `${data.existing.length} 份保單`;
+      document.getElementById('out-right-count').textContent = `${data.proposed.length} 份保單`;
+
+      document.getElementById('out-existing-list').innerHTML = buildPolicyCards(data.existing, 'existing');
+      document.getElementById('out-proposed-list').innerHTML = buildPolicyCards(data.proposed, 'proposed');
+      renderSummaryTable();
+      document.getElementById('out-disclaimer').textContent = document.getElementById('in-disclaimer').value;
+      loadAdvisorInfo();
+    }
+
+    function capturePoster(callback) {
+      const poster = document.getElementById('poster');
+      html2canvas(poster, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#FCF9EC'
+      }).then(canvas => {
+        callback(null, canvas.toDataURL('image/jpeg', 0.95));
+      }).catch(err => callback(err, null));
+    }
+
+    function downloadImage() {
+      const btn = document.querySelector('.btn-download');
+      const old = btn.textContent;
+      btn.textContent = '生成中...';
+      btn.disabled = true;
+      capturePoster((err, url) => {
+        if (err) {
+          alert('生成圖片失敗：' + err.message);
+        } else {
+          const client = document.getElementById('in-client').value || 'Client';
+          const a = document.createElement('a');
+          a.download = `Policy_Review_${client}.jpg`;
+          a.href = url;
+          a.click();
+        }
+        btn.textContent = old;
+        btn.disabled = false;
+      });
+    }
+
+    function openLongPressImage() {
+      const btn = document.querySelector('.btn-preview-img');
+      const old = btn.textContent;
+      btn.textContent = '生成中...';
+      btn.disabled = true;
+      capturePoster((err, url) => {
+        if (err) {
+          alert('生成預覽失敗：' + err.message);
+        } else {
+          document.getElementById('longPressImg').src = url;
+          document.getElementById('imgModal').classList.add('open');
+        }
+        btn.textContent = old;
+        btn.disabled = false;
+      });
+    }
+
+    function closeLongPressImage() {
+      document.getElementById('imgModal').classList.remove('open');
+    }
+
+    renderEditor();
+    render();
+  </script>
+</body>
+</html>
