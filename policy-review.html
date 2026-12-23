@@ -561,11 +561,11 @@
       <div class="form-row">
         <div class="form-group">
           <label>客戶名稱</label>
-          <input type="text" id="in-client" value="Hannah" oninput="render()">
+          <input type="text" id="in-client" value="" placeholder="例如：Hannah" oninput="render()">
         </div>
         <div class="form-group">
           <label>檢視日期</label>
-          <input type="text" id="in-date" value="23/12/2026" oninput="render()">
+          <input type="text" id="in-date" value="" placeholder="例如：23/12/2026" oninput="render()">
         </div>
       </div>
       <div class="form-row">
@@ -593,7 +593,7 @@
     <div class="section-box">
       <h3>額外補充說明（可選）</h3>
       <div class="form-group" style="margin-bottom:0;">
-        <textarea id="in-summary-note" placeholder="可輸入額外重點（例如：危疾升級為多重賠償、意外延長至85歲），留空則不顯示" oninput="render()">• 危疾保障升級為多重賠償，意外保障延長至 85 歲。</textarea>
+        <textarea id="in-summary-note" placeholder="可輸入額外重點（例如：危疾升級為多重賠償、意外延長至85歲），留空則不顯示" oninput="render()"></textarea>
       </div>
     </div>
 
@@ -614,9 +614,9 @@
           <span class="poster-title-zh">保單檢視</span>
         </div>
         <div class="poster-meta">
-          客戶：<strong id="out-client">Hannah</strong>
+          客戶：<strong id="out-client">—</strong>
           <span class="sep">|</span>
-          檢視日期：<strong id="out-date">23/12/2026</strong>
+          檢視日期：<strong id="out-date">—</strong>
         </div>
       </div>
 
@@ -624,14 +624,14 @@
         <div>
           <div class="col-header existing">
             <h3 id="out-left-title">現有保單</h3>
-            <span class="col-count" id="out-left-count">4 份保單</span>
+            <span class="col-count" id="out-left-count">0 份保單</span>
           </div>
           <div id="out-existing-list"></div>
         </div>
         <div>
           <div class="col-header proposed">
             <h3 id="out-right-title">新保單建議</h3>
-            <span class="col-count" id="out-right-count">4 份保單</span>
+            <span class="col-count" id="out-right-count">0 份保單</span>
           </div>
           <div id="out-proposed-list"></div>
         </div>
@@ -676,84 +676,8 @@
 
   <script>
     const data = {
-      existing: [
-        {
-          name: "人生意外保障計劃",
-          company: "Generali",
-          no: "PZ200585",
-          premium: "每年港元 1,110",
-          term: "1年",
-          value: "–",
-          content: "保險內容：\n1. 意外死亡保障港元 1,000,000\n2. 意外醫療港元 20,000"
-        },
-        {
-          name: "首選健康保100+保費回贈",
-          company: "YF Life",
-          no: "86945741",
-          premium: "每月港元 433",
-          term: "20年",
-          value: "港元 32,291",
-          content: "保險內容：危疾保障港元 500,000"
-        },
-        {
-          name: "自願醫保粉紅計劃",
-          company: "Bowtie",
-          no: "–",
-          premium: "每月港元 280",
-          term: "終身",
-          value: "–",
-          content: "保險內容：醫療保障（半私家房）"
-        },
-        {
-          name: "新一代靈活100萬用壽險",
-          company: "YF Life",
-          no: "86945725",
-          premium: "每月港元 170",
-          term: "已停供",
-          termRed: true,
-          value: "港元 18,882",
-          content: "保險內容：人壽保障港元 300,000"
-        }
-      ],
-      proposed: [
-        {
-          name: "常守護意外",
-          company: "Sunlife",
-          no: "–",
-          premium: "每年港元 1,288",
-          term: "保障至85歲",
-          value: "–",
-          content: "保險內容：\n1. 意外死亡保障港元 500,000\n2. 醫療意外港元 20,000"
-        },
-        {
-          name: "萬家康卓越保",
-          company: "Sunlife",
-          no: "–",
-          premium: "每年港元 9,445",
-          term: "20年",
-          value: "–",
-          content: "保險內容：危疾保障港元 500,000"
-        },
-        {
-          name: "自願醫保粉紅計劃",
-          company: "Bowtie",
-          no: "–",
-          premium: "每月港元 280",
-          term: "終身",
-          value: "–",
-          content: "保險內容：醫療保障（半私家房）"
-        },
-        {
-          name: "新一代靈活100萬用壽險",
-          company: "YF Life",
-          no: "86945725",
-          premium: "每月港元 170",
-          term: "已停供",
-          termRed: true,
-          value: "港元 18,882",
-          content: "保險內容：人壽保障港元 300,000"
-        }
-      ]
+      existing: [],
+      proposed: []
     };
 
     let currentSide = 'existing';
@@ -841,13 +765,13 @@
 
     function addPolicy() {
       data[currentSide].push({
-        name: "新保單名稱",
-        company: "保險公司",
-        no: "–",
-        premium: "每年港元 0",
-        term: "終身",
-        value: "–",
-        content: "保險內容："
+        name: "",
+        company: "",
+        no: "",
+        premium: "",
+        term: "",
+        value: "",
+        content: ""
       });
       renderEditor();
       render();
@@ -963,36 +887,36 @@
 
     function buildPolicyCards(list, typeClass) {
       if (list.length === 0) {
-        return `<div class="policy-card ${typeClass}" style="text-align:center;color:#9ca3af;font-size:13px;">暫無保單資料</div>`;
+        return `<div class="policy-card ${typeClass}" style="text-align:center;color:#9ca3af;font-size:13px;">暫無保單資料，請於左側新增</div>`;
       }
       return list.map((p, i) => `
         <div class="policy-card ${typeClass}">
           <div class="p-head">
             <div class="p-title-wrap">
               <span class="p-num">${i + 1}</span>
-              <span class="p-name">${escapeHtml(p.name)}</span>
+              <span class="p-name">${escapeHtml(p.name || '未填寫計劃名稱')}</span>
             </div>
-            <span class="p-company">${escapeHtml(p.company)}</span>
+            <span class="p-company">${escapeHtml(p.company || '—')}</span>
           </div>
           <div class="p-grid">
             <div>
               <div class="p-stat-label">保單號碼</div>
-              <div class="p-stat-val">${escapeHtml(p.no)}</div>
+              <div class="p-stat-val">${escapeHtml(p.no || '–')}</div>
             </div>
             <div>
               <div class="p-stat-label">保費</div>
-              <div class="p-stat-val">${escapeHtml(p.premium)}</div>
+              <div class="p-stat-val">${escapeHtml(p.premium || '–')}</div>
             </div>
             <div>
               <div class="p-stat-label">供款年期</div>
-              <div class="p-stat-val ${p.termRed || (p.term && p.term.includes('已停供')) ? 'red' : ''}">${escapeHtml(p.term)}</div>
+              <div class="p-stat-val ${p.termRed || (p.term && p.term.includes('已停供')) ? 'red' : ''}">${escapeHtml(p.term || '–')}</div>
             </div>
             <div>
               <div class="p-stat-label">戶口價值</div>
-              <div class="p-stat-val">${escapeHtml(p.value)}</div>
+              <div class="p-stat-val">${escapeHtml(p.value || '–')}</div>
             </div>
           </div>
-          <div class="p-content">${escapeHtml(p.content)}</div>
+          <div class="p-content">${escapeHtml(p.content || '')}</div>
         </div>
       `).join('');
     }
